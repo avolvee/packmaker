@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PackMaker — Accueil</title>
+    <link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='site/favicon.png') }}">
+    <link rel="icon" type="image/png" sizes="16x16" href="{{ url_for('static', filename='site/favicon.png') }}">
+    <link rel="apple-touch-icon" href="{{ url_for('static', filename='site/favicon.png') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script src="{{ url_for('static', filename='js/packcode.js') }}"></script>
+    <style>
+        .presentation-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 80vh;
+            text-align: center;
+            padding: 40px 20px;
+        }
+
+        .home-title {
+            font-size: 42px;
+            font-weight: 800;
+            letter-spacing: 2px;
+            color: #ffffff;
+            margin: 0;
+            text-transform: uppercase;
+        }
+
+        .home-subtitle {
+            color: #666;
+            font-size: 14px;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            margin-top: 10px;
+            font-weight: 600;
+        }
+
+        .mode-selection {
+            display: flex;
+            gap: 20px;
+            margin-top: 45px;
+            flex-wrap: wrap;
+            justify-content: center;
+            max-width: 1300px;
+        }
+
+        .mode-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            padding: 35px 25px;
+            border-radius: 20px;
+            cursor: pointer;
+            width: 210px;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            text-decoration: none;
+            color: inherit;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+        }
+
+        .mode-card:hover {
+            border-color: var(--accent);
+            background: rgba(var(--accent-rgb), 0.05);
+            transform: translateY(-8px);
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.5), 0 0 20px color-mix(in srgb, var(--accent), transparent 80%);
+        }
+
+        .mode-card-icon {
+            font-size: 34px;
+            margin-bottom: 15px;
+            display: block;
+        }
+
+        .mode-card h3 {
+            color: var(--accent);
+            margin-bottom: 10px;
+            font-weight: 800;
+            text-transform: uppercase;
+            font-size: 18px;
+            letter-spacing: 1px;
+        }
+
+        .mode-card p {
+            color: #777;
+            font-size: 12px;
+            line-height: 1.5;
+            margin: 0;
+        }
+
+        .fade-overlay {
+            position: fixed;
+            inset: 0;
+            background: var(--bg);
+            z-index: 9999;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.4s ease-in-out;
+        }
+
+        .fade-overlay.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        .home-bottom {
+            margin-top: 40px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+            z-index: 10;
+        }
+
+        .mode-subtitle {
+            font-size: 11px;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: #444;
+        }
+
+        /* Saisie de code de pack */
+        .code-input-section {
+            margin-top: 35px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(255, 255, 255, 0.03);
+            padding: 6px;
+            border-radius: 40px;
+            border: 1px solid var(--border);
+        }
+
+        .code-input-box {
+            background: transparent;
+            border: none;
+            color: #eee;
+            border-radius: 30px;
+            padding: 8px 18px;
+            font-size: 13px;
+            font-family: monospace;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            outline: none;
+            width: 220px;
+        }
+
+        .code-submit-btn {
+            background: var(--accent);
+            color: #fff;
+            border: none;
+            border-radius: 30px;
+            padding: 9px 22px;
+            font-size: 12px;
+            font-weight: 800;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: opacity 0.2s, transform 0.2s;
+        }
+
+        .code-submit-btn:hover {
+            opacity: 0.9;
+            transform: scale(1.02);
+        }
+    </style>
+</head>
+
+<body>
+    <div id="transition-overlay" class="fade-overlay"></div>
+    <div class="main-background"></div>
+    <div class="video-overlay"></div>
+
+    <div class="presentation-container">
+        <h1 class="home-title">PackMaker</h1>
+        <p class="home-subtitle">Sélectionnez votre mode de jeu pour adapter les outils</p>
+
+        <div class="mode-selection">
+            <!-- Rush -->
+            <a class="mode-card" href="/rush" onclick="launchMode(event, 'rush')">
+                <span class="mode-card-icon">⚔️</span>
+                <h3>Rush</h3>
+                <p>PvP sur des ponts aériens en équipe (1.8)</p>
+            </a>
+
+            <!-- Bedwars -->
+            <a class="mode-card" href="/bedwars" onclick="launchMode(event, 'bedwars')">
+                <span class="mode-card-icon">🛏️</span>
+                <h3>Bedwars</h3>
+                <p>Lits, laines colorées, armures et combat</p>
+            </a>
+
+            <!-- Tower -->
+            <a class="mode-card" href="/tower" onclick="launchMode(event, 'tower')">
+                <span class="mode-card-icon">🗼</span>
+                <h3>Tower</h3>
+                <p>Défendez votre tour, briques et éliminez l'adversaire</p>
+            </a>
+
+            <!-- UHC -->
+            <a class="mode-card" href="/uhc" onclick="launchMode(event, 'uhc')">
+                <span class="mode-card-icon">🍎</span>
+                <h3>UHC</h3>
+                <p>Survie hardcore, minerais, outils et équipements (1.8)</p>
+            </a>
+
+            <!-- Tout en un (All) -->
+            <a class="mode-card" href="/all" onclick="launchMode(event, 'all')">
+                <span class="mode-card-icon">✨</span>
+                <h3>Tout en Un</h3>
+                <p>Personnalisez toutes les textures sans restriction</p>
+            </a>
+        </div>
+
+        <!-- Saisie d'un code de pack existant -->
+        <div class="code-input-section">
+            <input id="maker-code-input" class="code-input-box" type="text" placeholder="Code de pack…"
+                onkeydown="if(event.key==='Enter') applyPackCode()">
+            <button class="code-submit-btn" onclick="applyPackCode()">Valider →</button>
+        </div>
+
+        <div class="home-bottom">
+            <p class="mode-subtitle">Gram | Avolve</p>
+        </div>
+    </div>
+
+    <script>
+        function launchMode(e, mode) {
+            e.preventDefault();
+            localStorage.setItem('pack_mode', mode);
+            const overlay = document.getElementById('transition-overlay');
+            overlay.classList.add('active');
+            setTimeout(() => { window.location.href = '/' + mode; }, 350);
+        }
+
+        function applyPackCode() {
+            const raw = (document.getElementById('maker-code-input')?.value || '').trim();
+            if (!raw) return;
+            if (typeof showCodeRecapModal === 'function') {
+                showCodeRecapModal(raw, url => {
+                    const overlay = document.getElementById('transition-overlay');
+                    overlay.classList.add('active');
+                    setTimeout(() => { window.location.href = url; }, 350);
+                });
+            } else {
+                const overlay = document.getElementById('transition-overlay');
+                overlay.classList.add('active');
+                setTimeout(() => { window.location.href = '/rush?code=' + encodeURIComponent(raw); }, 350);
+            }
+        }
+    </script>
+    {% include 'settings_mini.html' %}
+</body>
+
+</html>

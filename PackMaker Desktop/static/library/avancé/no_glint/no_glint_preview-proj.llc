@@ -1,0 +1,10 @@
+{
+  version: 1,
+  mediaFileName: 'no_glint_preview.webm',
+  cutSegments: [
+    {
+      start: 1.5539350180505414,
+      name: '',
+    },
+  ],
+}

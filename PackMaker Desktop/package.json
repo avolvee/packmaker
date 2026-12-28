@@ -1,0 +1,95 @@
+{
+  "name": "packmaker-electron",
+  "version": "1.0.0",
+  "description": "PackMaker - Minecraft Resource Pack Creator (Version Desktop)",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron .",
+    "build": "electron-builder --win"
+  },
+  "build": {
+    "appId": "com.packmaker.desktop",
+    "productName": "PackMaker",
+    "asar": true,
+    "compression": "store",
+    "files": [
+      "main.js",
+      "preload.js",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "backend",
+        "to": "backend"
+      },
+      {
+        "from": "desktop_integration.js",
+        "to": "desktop_integration.js"
+      },
+      {
+        "from": "templates",
+        "to": "templates"
+      },
+      {
+        "from": "static",
+        "to": "static"
+      },
+      {
+        "from": "pack_exemple",
+        "to": "pack_exemple"
+      },
+      {
+        "from": "skins",
+        "to": "skins"
+      },
+      {
+        "from": "library_packs",
+        "to": "library_packs"
+      }
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "win": {
+      "icon": "static/site/icon.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "PackMaker",
+      "artifactName": "PackMaker-Setup-${version}.${ext}"
+    },
+    "portable": {
+      "artifactName": "PackMaker-Portable-${version}.${ext}"
+    }
+  },
+  "keywords": [
+    "minecraft",
+    "texturepack",
+    "resourcepack",
+    "electron"
+  ],
+  "author": "Lucas",
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^45.5.0",
+    "electron-builder": "^26.8.1"
+  }
+}

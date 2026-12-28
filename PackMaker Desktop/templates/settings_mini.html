@@ -1,0 +1,35 @@
+<script src="{{ url_for('static', filename='js/settings-mini.js') }}"></script>
+<button class="settings-btn" id="mini-settings-btn" onclick="toggleMiniPanel(event, this)" title="Paramètres">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="18" height="18"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+</button>
+<div class="settings-panel" id="mini-settings-panel">
+    <a href="/all" class="settings-logout-btn" style="color:#a78bfa;border-color:rgba(167,139,250,0.25);margin-bottom:6px;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="13" height="13"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+        Tout modifier
+    </a>
+    <div class="settings-divider"></div>
+    <div class="settings-section-title">COULEUR DU THÈME</div>
+    <div class="settings-swatches">
+        <button class="settings-swatch" data-color="#6748FE" style="background:#6748FE" onclick="setThemeColor('#6748FE')" title="Violet (défaut)"></button>
+        <button class="settings-swatch" data-color="#339af0" style="background:#339af0" onclick="setThemeColor('#339af0')" title="Bleu"></button>
+        <button class="settings-swatch" data-color="#51cf66" style="background:#51cf66" onclick="setThemeColor('#51cf66')" title="Vert"></button>
+        <button class="settings-swatch" data-color="#ffd43b" style="background:#ffd43b" onclick="setThemeColor('#ffd43b')" title="Jaune"></button>
+        <button class="settings-swatch" data-color="#ff9f43" style="background:#ff9f43" onclick="setThemeColor('#ff9f43')" title="Orange"></button>
+        <button class="settings-swatch" data-color="#ff6b6b" style="background:#ff6b6b" onclick="setThemeColor('#ff6b6b')" title="Rouge"></button>
+        <button class="settings-swatch" data-color="#cc5de8" style="background:#cc5de8" onclick="setThemeColor('#cc5de8')" title="Violet rosé"></button>
+        <button class="settings-swatch" data-color="#00d2d3" style="background:#00d2d3" onclick="setThemeColor('#00d2d3')" title="Cyan"></button>
+        <label class="settings-swatch settings-swatch-custom" title="Couleur personnalisée">
+            <input type="color" id="settings-custom-color" oninput="setThemeColor(this.value)">
+        </label>
+    </div>
+    <div class="settings-divider"></div>
+    <div class="settings-section-title">FOND D'ÉCRAN</div>
+    <div class="settings-bg-list" id="settings-bg-list">
+        <div class="settings-bg-loading">Chargement...</div>
+    </div>
+    <div class="settings-divider"></div>
+    <button class="settings-reset-btn" onclick="resetVisual()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="13" height="13"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-4.85"/></svg>
+        Réinitialiser l'apparence
+    </button>
+</div>

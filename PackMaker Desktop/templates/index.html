@@ -1,0 +1,2668 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PackMaker</title>
+    <link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='site/favicon.png') }}">
+    <link rel="icon" type="image/png" sizes="16x16" href="{{ url_for('static', filename='site/favicon.png') }}">
+    <link rel="apple-touch-icon" href="{{ url_for('static', filename='site/favicon.png') }}">
+    <script>(function(){var a=localStorage.getItem('user_accent_color');if(a)document.documentElement.style.setProperty('--accent',a);var b=localStorage.getItem('background_file')||'background.webp';document.documentElement.style.setProperty('--bg-image','url(\'/static/background/'+encodeURIComponent(b)+'\')');})();</script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap">
+    <!-- skinview3d — prévisualisation 3D des armures au hover -->
+    <script src="{{ url_for('static', filename='js/skinview3d.bundle.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/jszip.min.js') }}"></script>
+    <style>
+        /* ── Popup prévisualisation 3D armure ── */
+        #armor3d-hover {
+            display: none;
+            position: fixed;
+            z-index: 9999;
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 8px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.55);
+            pointer-events: none;
+        }
+        #armor3d-canvas {
+            display: block;
+            border-radius: 6px;
+        }
+        .code-input-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: transparent;
+            border: 1px solid var(--border);
+            color: #888;
+            border-radius: 30px;
+            padding: 6px 14px;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: border-color 0.2s, color 0.2s;
+            margin-left: auto;
+        }
+        .code-input-btn:hover {
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+    </style>
+</head>
+
+<body>
+    {# MACRO DÉFINIE AU DÉBUT #}
+    {% macro render_card(sub_id, f, path) %}
+    {% if f is mapping %}
+    {# ─── CARTE MULTI-TEXTURE (UHC) ─── #}
+    {% set pack = f %}
+    {% set first_img = pack.images[0] if pack.images else '' %}
+    {% if sub_id == 'uhc_armures' %}
+    {# Armure UHC : cycling diamant / fer #}
+    {% set ns = namespace(d1='', d2='', i1='', i2='') %}
+    {% for img in pack.images %}
+        {% if 'diamond_layer_1' in img %}{% set ns.d1 = img %}{% endif %}
+        {% if 'diamond_layer_2' in img %}{% set ns.d2 = img %}{% endif %}
+        {% if 'iron_layer_1' in img %}{% set ns.i1 = img %}{% endif %}
+        {% if 'iron_layer_2' in img %}{% set ns.i2 = img %}{% endif %}
+    {% endfor %}
+    {% if not ns.d2 %}{% set ns.d2 = ns.d1 %}{% endif %}
+    {% if not ns.i2 %}{% set ns.i2 = ns.i1 %}{% endif %}
+    <div class="item-card multi-card uhc-armor"
+        data-sub="{{ sub_id }}"
+        data-path="{{ path }}"
+        data-folder="{{ pack.folder }}"
+        onclick="selectItem('{{ sub_id }}', '{{ pack.folder }}', this, '{{ path }}')"
+        onmouseenter="startImageCycle(this); showArmorPreviewUHC(this)"
+        onmouseleave="stopImageCycle(this); hideArmorPreview()">
+        <div class="item-id-badge">{{ pack.folder }}</div>
+        {# Frame 1 : Diamant #}
+        <div class="armor-frame" style="opacity:1;">
+            <div class="armor-preview-box">
+                <svg class="ghost-silhouette" viewBox="0 0 16 32">
+                    <rect x="4" y="0" width="8" height="8" fill="currentColor" opacity="0.15"></rect>
+                    <rect x="4" y="8" width="8" height="12" fill="currentColor" opacity="0.15"></rect>
+                    <rect x="0" y="8" width="4" height="12" fill="currentColor" opacity="0.15"></rect>
+                    <rect x="12" y="8" width="4" height="12" fill="currentColor" opacity="0.15"></rect>
+                    <rect x="4" y="20" width="8" height="12" fill="currentColor" opacity="0.15"></rect>
+                </svg>
+                <div class="armor-piece helmet" style="background-image: url('/static/library/{{ path }}/{{ pack.folder }}/{{ ns.d1 }}')"></div>
+                <div class="armor-piece body"   style="background-image: url('/static/library/{{ path }}/{{ pack.folder }}/{{ ns.d1 }}')"></div>
+                <div class="armor-piece l-arm"  style="background-image: url('/static/library/{{ path }}/{{ pack.folder }}/{{ ns.d1 }}')"></div>
+                <div class="armor-piece r-arm"  style="background-image: url('/static/library/{{ path }}/{{ pack.folder }}/{{ ns.d1 }}')"></div>
+                <div class="armor-piece legs"   style="background-image: url('/static/library/{{ path }}/{{ pack.folder }}/{{ ns.d2 }}')"></div>
+                <div class="armor-piece boots"  style="background-image: url('/static/library/{{ path }}/{{ pack.folder }}/{{ ns.d1 }}')"></div>
+            </div>
+        </div>
+        {# Frame 2 : Fer #}
+        <div class="armor-frame" style="opacity:0;">
+            <div class="armor-preview-box">
+                <svg class="ghost-silhouette" viewBox="0 0 16 32">
+                    <rect x="4" y="0" width="8" height="8" fill="currentColor" opacity="0.15"></rect>
+                    <rect x="4" y="8" width="8" height="12" fill="currentColor" opacity="0.15"></rect>
+                    <rect x="0" y="8" width="4" height="12" fill="currentColor" opacity="0.15"></rect>
+                    <rect x="12" y="8" width="4" height="12" fill="currentColor" opacity="0.15"></rect>
+                    <rect x="4" y="20" width="8" height="12" fill="currentColor" opacity="0.15"></rect>
+                </svg>
+                <div class="armor-piece helmet" style="background-image: url('/static/library/{{ path }}/{{ pack.folder }}/{{ ns.i1 }}')"></div>
+                <div class="armor-piece body"   style="background-image: url('/static/library/{{ path }}/{{ pack.folder }}/{{ ns.i1 }}')"></div>
+                <div class="armor-piece l-arm"  style="background-image: url('/static/library/{{ path }}/{{ pack.folder }}/{{ ns.i1 }}')"></div>
+                <div class="armor-piece r-arm"  style="background-image: url('/static/library/{{ path }}/{{ pack.folder }}/{{ ns.i1 }}')"></div>
+                <div class="armor-piece legs"   style="background-image: url('/static/library/{{ path }}/{{ pack.folder }}/{{ ns.i2 }}')"></div>
+                <div class="armor-piece boots"  style="background-image: url('/static/library/{{ path }}/{{ pack.folder }}/{{ ns.i1 }}')"></div>
+            </div>
+        </div>
+        <div class="check-badge">✓</div>
+    </div>
+    {% elif sub_id in ['armures_diamant', 'armures_fer'] %}
+    {# Bedwars: armure mono-matériau #}
+    {% set ns = namespace(l1='', l2='') %}
+    {% for img in pack.images %}
+        {% if 'layer_1' in img %}{% set ns.l1 = img %}{% endif %}
+        {% if 'layer_2' in img %}{% set ns.l2 = img %}{% endif %}
+    {% endfor %}
+    {% if not ns.l2 %}{% set ns.l2 = ns.l1 %}{% endif %}
+    <div class="item-card multi-card uhc-armor"
+        data-sub="{{ sub_id }}"
+        data-folder="{{ pack.folder }}"
+        data-path="{{ path }}/{{ pack.folder }}"
+        data-file="{{ ns.l1 }}"
+        onclick="selectItem('{{ sub_id }}', '{{ pack.folder }}', this, '{{ path }}')"
+        data-preview-img="/static/library/{{ path }}/{{ pack.folder }}/{{ ns.l1 }}"
+        onmouseenter="showArmorPreview(this)"
+        onmouseleave="hideArmorPreview()">
+        <div class="item-id-badge">{{ pack.folder }}</div>
+        <div class="armor-frame" style="opacity:1;">
+            <div class="armor-preview-box">
+                <svg class="ghost-silhouette" viewBox="0 0 16 32">
+                    <rect x="4" y="0" width="8" height="8" fill="currentColor" opacity="0.15"></rect>
+                    <rect x="4" y="8" width="8" height="12" fill="currentColor" opacity="0.15"></rect>
+                    <rect x="0" y="8" width="4" height="12" fill="currentColor" opacity="0.15"></rect>
+                    <rect x="12" y="8" width="4" height="12" fill="currentColor" opacity="0.15"></rect>
+                    <rect x="4" y="20" width="8" height="12" fill="currentColor" opacity="0.15"></rect>
+                </svg>
+                <div class="armor-piece helmet" style="background-image: url('/static/library/{{ path }}/{{ pack.folder }}/{{ ns.l1 }}')"></div>
+                <div class="armor-piece body"   style="background-image: url('/static/library/{{ path }}/{{ pack.folder }}/{{ ns.l1 }}')"></div>
+                <div class="armor-piece l-arm"  style="background-image: url('/static/library/{{ path }}/{{ pack.folder }}/{{ ns.l1 }}')"></div>
+                <div class="armor-piece r-arm"  style="background-image: url('/static/library/{{ path }}/{{ pack.folder }}/{{ ns.l1 }}')"></div>
+                <div class="armor-piece legs"   style="background-image: url('/static/library/{{ path }}/{{ pack.folder }}/{{ ns.l2 }}')"></div>
+                <div class="armor-piece boots"  style="background-image: url('/static/library/{{ path }}/{{ pack.folder }}/{{ ns.l1 }}')"></div>
+            </div>
+        </div>
+        <div class="check-badge">✓</div>
+    </div>
+    {% else %}
+    {# Carte multi-texture classique : images empilées avec cycling #}
+    <div class="item-card multi-card"
+        data-sub="{{ sub_id }}"
+        data-folder="{{ pack.folder }}"
+        data-preview-img="/static/library/{{ path }}/{{ pack.folder }}/{{ first_img }}"
+        onclick="selectItem('{{ sub_id }}', '{{ pack.folder }}', this, '{{ path }}')"
+        onmouseenter="startImageCycle(this)"
+        onmouseleave="stopImageCycle(this)">
+        <div class="item-id-badge">{{ pack.folder }}</div>
+        {% set leaf_tints = {
+            'leaves_oak': '#79C05A', 'oak_leaves': '#79C05A',
+            'leaves_spruce': '#619961', 'spruce_leaves': '#619961',
+            'leaves_birch': '#80A755', 'birch_leaves': '#80A755',
+            'leaves_jungle': '#48B518', 'jungle_leaves': '#48B518',
+            'leaves_acacia': '#AEA42A', 'acacia_leaves': '#AEA42A',
+        } %}
+        {% for img in pack.images %}
+        {% set img_key = img | replace('.png', '') | lower %}
+        {% set tint = leaf_tints.get(img_key, '') if sub_id == 'leaves' else '' %}
+        {% if tint %}
+        <div class="multi-img leaf-tint-wrap" style="opacity:{{ '1' if loop.first else '0' }};">
+            <img src="/static/library/{{ path }}/{{ pack.folder }}/{{ img }}"
+                 style="width:100%; height:100%; object-fit:cover; object-position:center; image-rendering:pixelated; display:block;">
+            <div class="leaf-color-overlay" style="background-color:{{ tint }};"></div>
+        </div>
+        {% else %}
+        <img class="multi-img"
+             src="/static/library/{{ path }}/{{ pack.folder }}/{{ img }}"
+             style="opacity:{{ '1' if loop.first else '0' }}">
+        {% endif %}
+        {% endfor %}
+        <div class="check-badge">✓</div>
+    </div>
+    {% endif %}
+    {% else %}
+    {# ─── CARTE SIMPLE (mode existant) ─── #}
+    {% set prefix = f.split('_')[0].split('.')[0] %}
+    {% if sub_id in ['armures', 'armures_cuir'] and ('layer_1' not in f or 'overlay' in f) %}{# Skip #}
+    {% else %}
+    <div class="item-card {% if sub_id in ['armures', 'armures_cuir'] and prefix == '0' %}no-armor-card{% endif %} {% if sub_id == 'overlays' %}overlay-card{% endif %}"
+        {% if sub_id != 'overlays' %}data-sub="{{ sub_id }}" data-file="{{ f }}" data-path="{{ path }}"{% endif %}
+        onclick="{% if sub_id == 'overlays' %}toggleOverlay('{{ f }}', this){% elif sub_id in ['epees_uhc', 'epees_bedwars', 'epees'] %}openEpeeTypePicker(event, this, '{{ f }}', '{{ path }}'){% else %}selectItem('{{ sub_id }}', '{{ f }}', this, '{{ path }}'){% endif %}"
+        {% if sub_id in ['armures', 'armures_cuir'] and prefix != '0' %}onmouseenter="showArmorPreview(this)" onmouseleave="hideArmorPreview()"{% endif %}>
+
+        {% if sub_id == 'overlays' %}
+        <div class="overlay-visual {{ f }}">
+            {% if f == 'blacksky' %}
+            <svg class="overlay-svg" viewBox="0 0 24 24" fill="none" stroke-width="1.5">
+                <path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z" fill="rgba(147,130,255,0.15)"
+                    stroke="#9382ff" />
+                <circle cx="8" cy="10" r="0.8" fill="#9382ff" opacity="0.6" />
+                <circle cx="15" cy="6" r="0.5" fill="#9382ff" opacity="0.4" />
+                <circle cx="18" cy="14" r="0.6" fill="#9382ff" opacity="0.3" />
+            </svg>
+            {% elif f == 'clear_hotbar' %}
+            <svg class="overlay-svg" viewBox="0 0 24 24" fill="none" stroke-width="1.5">
+                <rect x="2" y="8" width="20" height="8" rx="2" fill="rgba(100,200,255,0.1)" stroke="#64c8ff" />
+                <rect x="5" y="10.5" width="3" height="3" rx="0.5" fill="none" stroke="#64c8ff" opacity="0.5" />
+                <rect x="10.5" y="10.5" width="3" height="3" rx="0.5" fill="none" stroke="#64c8ff" opacity="0.5" />
+                <rect x="16" y="10.5" width="3" height="3" rx="0.5" fill="none" stroke="#64c8ff" opacity="0.5" />
+                <line x1="6" y1="4" x2="18" y2="20" stroke="#64c8ff" stroke-width="1.8" stroke-linecap="round"
+                    opacity="0.55" />
+            </svg>
+            {% elif f == 'gamma' %}
+            <svg class="overlay-svg" viewBox="0 0 24 24" fill="none" stroke-width="1.5">
+                <circle cx="12" cy="12" r="4" fill="rgba(255,210,80,0.2)" stroke="#ffd250" />
+                <path
+                    d="M12 2v2M12 20v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M2 12h2M20 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"
+                    stroke="#ffd250" opacity="0.6" />
+            </svg>
+            {% elif f == 'minecon' %}
+            <svg class="overlay-svg" viewBox="0 0 24 24" fill="none">
+                <rect x="5" y="3" width="14" height="18" rx="2" fill="rgba(255,120,120,0.15)" stroke="#ff7878"
+                    stroke-width="1.5" />
+                <path d="M5 7 L 19 7" stroke="#ff7878" stroke-dasharray="2 2" stroke-width="1" opacity="0.3" />
+                <path
+                    d="M 8.5 10 h 2 v 2 h -2 z M 13.5 10 h 2 v 2 h -2 z M 10.5 12 h 3 v 2 h 1 v 2 h -1 v -1 h -3 v 1 h -1 v -2 h 1 z"
+                    fill="#ff7878" />
+            </svg>
+            {% elif f == 'no_glint' %}
+            <svg class="overlay-svg" viewBox="0 0 24 24" fill="none" stroke-width="1.5">
+                <path d="M12 3 L14.5 8.5 L20 11 L14.5 13.5 L12 19 L9.5 13.5 L4 11 L9.5 8.5 Z"
+                    fill="rgba(180,100,255,0.15)" stroke="#b464ff" stroke-width="1.5" stroke-linejoin="round" />
+                <path d="M19 4 L20 6 L22 7 L20 8 L19 10 L18 8 L16 7 L18 6 Z" fill="rgba(180,100,255,0.15)"
+                    stroke="#b464ff" stroke-width="1" stroke-linejoin="round" />
+                <line x1="5" y1="5" x2="19" y2="19" stroke="#ff4444" stroke-width="2" stroke-linecap="round" />
+            </svg>
+            {% elif f == 'blue_overlay' %}
+            <svg class="overlay-svg" viewBox="0 0 24 24" fill="none" stroke-width="1.5">
+                <path d="M2 17 Q6 13 10 15 T18 14 L22 17 V21 Q22 23 20 23 H4 Q2 23 2 21Z"
+                    fill="rgba(50,150,255,0.2)" stroke="#3296ff" stroke-width="1" />
+                <path d="M2 19.5 Q6 16 10 17.5 T18 16.5 L22 19.5"
+                    fill="none" stroke="#64b8ff" stroke-width="0.8" opacity="0.6" />
+                <circle cx="8" cy="9" r="1.5" fill="rgba(50,150,255,0.3)" stroke="#3296ff" stroke-width="1" />
+                <path d="M8 6 Q8.8 4.5 8 3 Q7.2 4.5 8 6Z" fill="#3296ff" opacity="0.7" />
+                <circle cx="16" cy="7" r="1" fill="rgba(50,150,255,0.3)" stroke="#3296ff" stroke-width="1" />
+                <path d="M16 4.5 Q16.6 3.3 16 2 Q15.4 3.3 16 4.5Z" fill="#3296ff" opacity="0.7" />
+            </svg>
+            {% endif %}
+        </div>
+        <span class="overlay-label">{{ f.replace('_', ' ').upper() }}</span>
+        {% else %}
+        <div class="item-id-badge">{{ prefix }}</div>
+        {% if sub_id in ['armures', 'armures_cuir'] %}
+        {% if prefix == '0' %}
+        <div class="no-armor-ui">
+            <svg class="no-armor-svg" viewBox="0 0 32 32" fill="none">
+                <path d="M16 3C12 3 7 5 7 5v10c0 7 9 13 9 13s9-6 9-13V5S20 3 16 3z" fill="rgba(255,70,70,0.08)"
+                    stroke="#ff4444" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+                <line x1="8" y1="27" x2="24" y2="5" stroke="#ff4444" stroke-width="1.8" stroke-linecap="round"
+                    opacity="0.7" />
+            </svg>
+            <span>NO ARMOR</span>
+        </div>
+        {% else %}
+        <div class="armor-preview-box">
+            <svg class="ghost-silhouette" viewBox="0 0 16 32">
+                <rect x="4" y="0" width="8" height="8" fill="currentColor" opacity="0.15"></rect>
+                <rect x="4" y="8" width="8" height="12" fill="currentColor" opacity="0.15"></rect>
+                <rect x="0" y="8" width="4" height="12" fill="currentColor" opacity="0.15"></rect>
+                <rect x="12" y="8" width="4" height="12" fill="currentColor" opacity="0.15"></rect>
+                <rect x="4" y="20" width="8" height="12" fill="currentColor" opacity="0.15"></rect>
+            </svg>
+            <div class="armor-piece helmet {% if prefix not in ['2', '7', '9', '10'] %}modern-armor{% endif %}"
+                style="background-image: url('/static/library/{{ path }}/{{ f|replace('#', '%23') }}')"></div>
+            <div class="armor-piece body {% if prefix not in ['2', '7', '9', '10'] %}modern-armor{% endif %}"
+                style="background-image: url('/static/library/{{ path }}/{{ f|replace('#', '%23') }}')"></div>
+            <div class="armor-piece l-arm {% if prefix not in ['2', '7', '9', '10'] %}modern-armor{% endif %}"
+                style="background-image: url('/static/library/{{ path }}/{{ f|replace('#', '%23') }}')"></div>
+            <div class="armor-piece r-arm {% if prefix not in ['2', '7', '9', '10'] %}modern-armor{% endif %}"
+                style="background-image: url('/static/library/{{ path }}/{{ f|replace('#', '%23') }}')"></div>
+            <div class="armor-piece legs {% if prefix not in ['2', '7', '9', '10'] %}modern-armor{% endif %}"
+                style="background-image: url('/static/library/{{ path }}/{{ f|replace('layer_1', 'layer_2')|replace('#', '%23') }}')">
+            </div>
+            <div class="armor-piece boots {% if prefix not in ['2', '7', '9', '10'] %}modern-armor{% endif %}"
+                style="background-image: url('/static/library/{{ path }}/{{ f|replace('#', '%23') }}')"></div>
+        </div>
+        {% endif %}
+        {% elif sub_id == 'hotbar' %}
+        <div class="hotbar-preview-box" style="--sprite: url('/static/library/{{ path }}/{{ f|replace('#', '%23') }}')">
+            <div class="hotbar-bg"></div>
+            <div class="hotbar-selector"></div>
+        </div>
+        {% else %}
+        <img src="/static/library/{{ path }}/{{ f|replace('#', '%23') }}" class="img-{{ sub_id }}" alt="{{ prefix }}">
+        {% endif %}
+        {% endif %}
+        {% if sub_id in ['epees_uhc', 'epees_bedwars'] %}
+        <div class="epee-tags-container"></div>
+        {% else %}
+        <div class="check-badge">✓</div>
+        {% endif %}
+    </div>
+    {% endif %}
+    {% endif %}{# end if f is mapping #}
+    {% endmacro %}
+
+    <div id="transition-overlay" class="fade-overlay">
+        <div class="loader-scene">
+            <svg class="loader-pick" viewBox="0 0 52 52" xmlns="http://www.w3.org/2000/svg">
+                <g transform="rotate(-45, 26, 26)">
+                    <rect x="7" y="13" width="38" height="7" rx="3.5" fill="#44d4d8"/>
+                    <rect x="22" y="19" width="8" height="27" rx="4" fill="#7a5228"/>
+                </g>
+            </svg>
+            <div class="loader-stone"></div>
+        </div>
+    </div>
+
+    <div class="main-background"></div>
+    <div class="video-overlay"></div>
+
+    <header>
+        <div class="header-container">
+            <a href="/" class="back-btn" title="Retour au menu principal">←</a>
+            <div class="title-group">
+                <h1>PackMaker</h1>
+                <p id="current-mode-display" class="mode-subtitle" data-mode="{{ game_mode }}"></p>
+            </div>
+            <button class="settings-btn" id="settings-btn" onclick="toggleSettingsPanel(event, this)" title="Paramètres">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="17" height="17">
+                    <circle cx="12" cy="12" r="3"/>
+                    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+                </svg>
+            </button>
+        </div>
+    </header>
+    <div id="uploaded-pack-banner" class="uploaded-pack-banner" style="display:none">
+        <img id="banner-pack-icon" class="banner-pack-icon" src="" alt="" onerror="this.style.display='none'">
+        <div class="banner-pack-info">
+            <span class="banner-pack-label">Modification de</span>
+            <span class="banner-pack-name" id="banner-pack-name"></span>
+        </div>
+        <button class="banner-pack-remove" onclick="removeUploadedPack()" title="Retirer ce pack">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" width="11" height="11"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+    </div>
+    <main>
+        {% for master_name, sub_cats in structure.items() %}
+        <div class="master-block">
+            <div class="master-header" onclick="toggleMaster('{{ master_name }}')">
+                <div class="header-info">
+                    <div class="master-icon-box"></div>
+                    <h2>{{ master_name }}</h2>
+                    <div class="master-previews" id="previews-{{ master_name }}">
+                        {% for sub_id, sub_data in sub_cats.items() %}
+                        {% if sub_id in ['armures', 'uhc_armures', 'armures_diamant', 'armures_fer', 'armures_cuir'] %}
+                        <div id="prev-{{ sub_id }}" class="header-armor-container" style="display:none;"></div>
+                        {% elif sub_id == 'hotbar' %}
+                        <div id="prev-hotbar" class="header-hotbar-icon" style="display:none;"></div>
+                        {% elif sub_id != 'overlays' %}
+                        <img id="prev-{{ sub_id }}" src="" class="header-mini-img" alt="preview" style="display:none;">
+                        {% endif %}
+                        {% endfor %}
+                        {% if master_name == 'AVANCÉ' %}
+                        <div id="overlay-previews-container" class="overlay-previews-row" style="display:none;"></div>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="master-arrow" id="arrow-{{ master_name }}">▼</div>
+            </div>
+
+            <div class="master-content" id="content-{{ master_name }}" style="display: none;">
+                {# BLOCS — rendu dynamique selon le mode #}
+                {% if master_name == "BLOCS" %}
+                {% if game_mode == 'all' %}
+                {# Mode All : toutes les catégories de blocs de tous les modes #}
+                <div class="split-layout">
+                    <div class="split-side">
+                        <h3 class="sub-title">LAINE</h3>
+                        <div class="grid">{% for f in sub_cats['laine'].files %}{{ render_card('laine', f, sub_cats['laine'].path) }}{% endfor %}</div>
+                    </div>
+                    <div class="v-divider"></div>
+                    <div class="split-side">
+                        <h3 class="sub-title">ENDSTONE</h3>
+                        <div class="grid">{% for f in sub_cats['endstone'].files %}{{ render_card('endstone', f, sub_cats['endstone'].path) }}{% endfor %}</div>
+                    </div>
+                </div>
+                <div class="h-divider"></div>
+                <div class="split-layout">
+                    <div class="split-side">
+                        <h3 class="sub-title">MINERAIS</h3>
+                        <div class="grid">{% for f in sub_cats['ores'].files %}{{ render_card('ores', f, sub_cats['ores'].path) }}{% endfor %}</div>
+                    </div>
+                    <div class="v-divider"></div>
+                    <div class="split-side">
+                        <h3 class="sub-title">PIERRES</h3>
+                        <div class="grid">{% for f in sub_cats['stones'].files %}{{ render_card('stones', f, sub_cats['stones'].path) }}{% endfor %}</div>
+                    </div>
+                </div>
+                <div class="h-divider"></div>
+                <div class="split-layout">
+                    <div class="split-side">
+                        <h3 class="sub-title">FEUILLES</h3>
+                        <div class="grid">{% for f in sub_cats['leaves'].files %}{{ render_card('leaves', f, sub_cats['leaves'].path) }}{% endfor %}</div>
+                    </div>
+                    <div class="v-divider"></div>
+                    <div class="split-side">
+                        <h3 class="sub-title">PLANCHES</h3>
+                        <div class="grid">{% for f in sub_cats['planks'].files %}{{ render_card('planks', f, sub_cats['planks'].path) }}{% endfor %}</div>
+                    </div>
+                </div>
+                <div class="h-divider"></div>
+                <div class="split-layout">
+                    <div class="split-side">
+                        <h3 class="sub-title">OBSIDIAN</h3>
+                        <div class="grid">{% for f in sub_cats['obsidian'].files %}{{ render_card('obsidian', f, sub_cats['obsidian'].path) }}{% endfor %}</div>
+                    </div>
+                    <div class="v-divider"></div>
+                    <div class="split-side">
+                        <h3 class="sub-title">SANDSTONE</h3>
+                        <div class="grid">{% for f in sub_cats['sandstone'].files %}{% if 'smooth' in f %}{{ render_card('sandstone', f, sub_cats['sandstone'].path) }}{% endif %}{% endfor %}</div>
+                    </div>
+                </div>
+                <div class="h-divider"></div>
+                <div class="split-layout">
+                    <div class="split-side">
+                        <h3 class="sub-title">BRIQUES</h3>
+                        <div class="grid">{% for f in sub_cats['briques'].files %}{{ render_card('briques', f, sub_cats['briques'].path) }}{% endfor %}</div>
+                    </div>
+                    <div class="v-divider"></div>
+                    <div class="split-side">
+                        <h3 class="sub-title">TNT</h3>
+                        <div class="grid">{% for f in sub_cats['tnt'].files %}{% if 'tnt_side' in f %}{{ render_card('tnt', f, sub_cats['tnt'].path) }}{% endif %}{% endfor %}</div>
+                    </div>
+                </div>
+                {% elif 'briques' in sub_cats %}
+                {# Mode Tower : une seule catégorie, pleine largeur #}
+                <section class="sub-section">
+                    <h3 class="sub-title">BRIQUES</h3>
+                    <div class="grid">{% for f in sub_cats['briques'].files %}{{ render_card('briques', f, sub_cats['briques'].path) }}{% endfor %}</div>
+                </section>
+                {% elif 'ores' in sub_cats %}
+                {# Mode UHC : minerais+pierres côte à côte, puis feuilles+planches en dessous #}
+                <div class="split-layout">
+                    <div class="split-side">
+                        <h3 class="sub-title">MINERAIS</h3>
+                        <div class="grid">{% for f in sub_cats['ores'].files %}{{ render_card('ores', f, sub_cats['ores'].path) }}{% endfor %}</div>
+                    </div>
+                    <div class="v-divider"></div>
+                    <div class="split-side">
+                        <h3 class="sub-title">PIERRES</h3>
+                        <div class="grid">{% for f in sub_cats['stones'].files %}{{ render_card('stones', f, sub_cats['stones'].path) }}{% endfor %}</div>
+                    </div>
+                </div>
+                <div class="h-divider"></div>
+                <div class="split-layout">
+                    <div class="split-side">
+                        <h3 class="sub-title">FEUILLES</h3>
+                        <div class="grid">{% for f in sub_cats['leaves'].files %}{{ render_card('leaves', f, sub_cats['leaves'].path) }}{% endfor %}</div>
+                    </div>
+                    <div class="v-divider"></div>
+                    <div class="split-side">
+                        <h3 class="sub-title">PLANCHES</h3>
+                        <div class="grid">{% for f in sub_cats['planks'].files %}{{ render_card('planks', f, sub_cats['planks'].path) }}{% endfor %}</div>
+                    </div>
+                </div>
+                {% elif 'laine' in sub_cats %}
+                {# Mode Bedwars : Laine + Endstone, puis Planches + TNT #}
+                <div class="split-layout">
+                    <div class="split-side">
+                        <h3 class="sub-title">LAINE</h3>
+                        <div class="grid">{% for f in sub_cats['laine'].files %}{{ render_card('laine', f, sub_cats['laine'].path) }}{% endfor %}</div>
+                    </div>
+                    <div class="v-divider"></div>
+                    <div class="split-side">
+                        <h3 class="sub-title">ENDSTONE</h3>
+                        <div class="grid">{% for f in sub_cats['endstone'].files %}{{ render_card('endstone', f, sub_cats['endstone'].path) }}{% endfor %}</div>
+                    </div>
+                </div>
+                <div class="h-divider"></div>
+                <div class="split-layout">
+                    <div class="split-side">
+                        <h3 class="sub-title">PLANCHES</h3>
+                        <div class="grid">{% for f in sub_cats['planks'].files %}{{ render_card('planks', f, sub_cats['planks'].path) }}{% endfor %}</div>
+                    </div>
+                    <div class="v-divider"></div>
+                    <div class="split-side">
+                        <h3 class="sub-title">TNT</h3>
+                        <div class="grid">{% for f in sub_cats['tnt'].files %}{% if 'tnt_side' in f %}{{ render_card('tnt', f, sub_cats['tnt'].path) }}{% endif %}{% endfor %}</div>
+                    </div>
+                </div>
+                {% else %}
+                {# Mode Rush : Obsidian + Sandstone côte à côte #}
+                <div class="split-layout">
+                    <div class="split-side">
+                        <h3 class="sub-title">OBSIDIAN</h3>
+                        <div class="grid">{% for f in sub_cats['obsidian'].files %}{{ render_card('obsidian', f,
+                            sub_cats['obsidian'].path) }}{% endfor %}</div>
+                    </div>
+                    <div class="v-divider"></div>
+                    <div class="split-side">
+                        <h3 class="sub-title">SANDSTONE</h3>
+                        <div class="grid">{% for f in sub_cats['sandstone'].files %}{% if 'smooth' in f %}{{
+                            render_card('sandstone', f, sub_cats['sandstone'].path) }}{% endif %}{% endfor %}</div>
+                    </div>
+                </div>
+                {% if 'tnt' in sub_cats %}
+                <div class="h-divider"></div>
+                <section class="sub-section">
+                    <h3 class="sub-title">TNT</h3>
+                    <div class="grid">{% for f in sub_cats['tnt'].files %}{% if 'tnt_side' in f %}{{ render_card('tnt', f, sub_cats['tnt'].path) }}{% endif %}{% endfor %}</div>
+                </section>
+                {% endif %}
+                {% endif %}
+                {# LINGOTS (Bedwars) : 2×2 layout #}
+                {% elif master_name == "LINGOTS" %}
+                <div class="split-layout">
+                    <div class="split-side">
+                        <h3 class="sub-title">LINGOTS DE FER</h3>
+                        <div class="grid">{% for f in sub_cats['lingots_fer'].files %}{{ render_card('lingots_fer', f, sub_cats['lingots_fer'].path) }}{% endfor %}</div>
+                    </div>
+                    <div class="v-divider"></div>
+                    <div class="split-side">
+                        <h3 class="sub-title">LINGOTS D'OR</h3>
+                        <div class="grid">{% for f in sub_cats['lingots_or'].files %}{{ render_card('lingots_or', f, sub_cats['lingots_or'].path) }}{% endfor %}</div>
+                    </div>
+                </div>
+                <div class="h-divider"></div>
+                <div class="split-layout">
+                    <div class="split-side">
+                        <h3 class="sub-title">DIAMANTS</h3>
+                        <div class="grid">{% for f in sub_cats['diamants'].files %}{{ render_card('diamants', f, sub_cats['diamants'].path) }}{% endfor %}</div>
+                    </div>
+                    <div class="v-divider"></div>
+                    <div class="split-side">
+                        <h3 class="sub-title">ÉMERAUDES</h3>
+                        <div class="grid">{% for f in sub_cats['emeraudes'].files %}{{ render_card('emeraudes', f, sub_cats['emeraudes'].path) }}{% endfor %}</div>
+                    </div>
+                </div>
+                {# ARMURES Bedwars : FER | DIAMANT (haut), CUIR (bas) #}
+                {% elif master_name == "ARMURES" and 'armures_diamant' in sub_cats %}
+                <div class="split-layout">
+                    <div class="split-side">
+                        <h3 class="sub-title">FER</h3>
+                        <div class="grid armor-grid">{% for f in sub_cats['armures_fer'].files %}{{ render_card('armures_fer', f, sub_cats['armures_fer'].path) }}{% endfor %}</div>
+                    </div>
+                    <div class="v-divider"></div>
+                    <div class="split-side">
+                        <h3 class="sub-title">DIAMANT</h3>
+                        <div class="grid armor-grid">{% for f in sub_cats['armures_diamant'].files %}{{ render_card('armures_diamant', f, sub_cats['armures_diamant'].path) }}{% endfor %}</div>
+                    </div>
+                </div>
+                <div class="h-divider"></div>
+                <section class="sub-section">
+                    <h3 class="sub-title">CUIR</h3>
+                    <div class="grid armor-grid">{% for f in sub_cats['armures_cuir'].files %}{{ render_card('armures_cuir', f, sub_cats['armures_cuir'].path) }}{% endfor %}</div>
+                </section>
+                {# GUI (Viseur droite, Hotbar bas) #}
+                {% elif master_name == "GUI" %}
+                <div class="gui-layout">
+                    <div class="split-layout">
+                        <div class="split-side">
+                            <h3 class="sub-title">COEURS</h3>
+                            <div class="grid">{% for f in sub_cats['coeurs'].files %}{{ render_card('coeurs', f,
+                                sub_cats['coeurs'].path) }}{% endfor %}</div>
+                        </div>
+                        <div class="v-divider"></div>
+                        <div class="split-side">
+                            <h3 class="sub-title">CROSSHAIR</h3>
+                            <div class="grid">{% for f in sub_cats['viseur'].files %}{{ render_card('viseur', f,
+                                sub_cats['viseur'].path) }}{% endfor %}</div>
+                        </div>
+                    </div>
+                    <div class="h-divider"></div>
+                    <div class="gui-bottom">
+                        <h3 class="sub-title">HOTBAR</h3>
+                        <div class="grid horizontal-grid">{% for f in sub_cats['hotbar'].files %}{{
+                            render_card('hotbar', f, sub_cats['hotbar'].path) }}{% endfor %}</div>
+                    </div>
+                </div>
+                {# AVANCÉ (Overlays + Skys) #}
+                {% elif master_name == "AVANCÉ" %}
+                <div class="avance-layout">
+                    <div class="split-layout">
+                        <div class="split-side">
+                            <h3 class="sub-title">OVERLAYS</h3>
+                            <div class="grid">
+                                {% for ov in sub_cats['overlays'].files %}
+                                <div class="item-card overlay-card" onclick="toggleOverlay('{{ ov.name }}', this)" {% if
+                                    ov.has_video %}
+                                    onmouseenter="showOverlayPreview('/static/library/avancé/{{ ov.name }}/{{ ov.video }}', this)"
+                                    onmouseleave="hideOverlayPreview()" {% endif %}>
+                                    <div class="overlay-visual">
+                                        {% if ov.name == 'blacksky' %}
+                                        <svg class="overlay-svg" viewBox="0 0 24 24" fill="none" stroke-width="1.5">
+                                            <path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z"
+                                                fill="rgba(147,130,255,0.15)" stroke="#9382ff" />
+                                            <circle cx="8" cy="10" r="0.8" fill="#9382ff" opacity="0.6" />
+                                            <circle cx="15" cy="6" r="0.5" fill="#9382ff" opacity="0.4" />
+                                            <circle cx="18" cy="14" r="0.6" fill="#9382ff" opacity="0.3" />
+                                        </svg>
+                                        {% elif ov.name == 'clear_hotbar' %}
+                                        <svg class="overlay-svg" viewBox="0 0 24 24" fill="none" stroke-width="1.5">
+                                            <rect x="2" y="8" width="20" height="8" rx="2" fill="rgba(100,200,255,0.1)"
+                                                stroke="#64c8ff" />
+                                            <rect x="5" y="10.5" width="3" height="3" rx="0.5" fill="none" stroke="#64c8ff"
+                                                opacity="0.5" />
+                                            <rect x="10.5" y="10.5" width="3" height="3" rx="0.5" fill="none"
+                                                stroke="#64c8ff" opacity="0.5" />
+                                            <rect x="16" y="10.5" width="3" height="3" rx="0.5" fill="none" stroke="#64c8ff"
+                                                opacity="0.5" />
+                                            <line x1="6" y1="4" x2="18" y2="20" stroke="#64c8ff" stroke-width="1.8"
+                                                stroke-linecap="round" opacity="0.55" />
+                                        </svg>
+                                        {% elif ov.name == 'gamma' %}
+                                        <svg class="overlay-svg" viewBox="0 0 24 24" fill="none" stroke-width="1.5">
+                                            <circle cx="12" cy="12" r="4" fill="rgba(255,210,80,0.2)" stroke="#ffd250" />
+                                            <path
+                                                d="M12 2v2M12 20v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M2 12h2M20 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"
+                                                stroke="#ffd250" opacity="0.6" />
+                                        </svg>
+                                        {% elif ov.name == 'minecon' %}
+                                        <svg class="overlay-svg" viewBox="0 0 24 24" fill="none">
+                                            <rect x="5" y="3" width="14" height="18" rx="2" fill="rgba(255,120,120,0.15)"
+                                                stroke="#ff7878" stroke-width="1.5" />
+                                            <path d="M5 7 L 19 7" stroke="#ff7878" stroke-dasharray="2 2" stroke-width="1"
+                                                opacity="0.3" />
+                                            <path
+                                                d="M 8.5 10 h 2 v 2 h -2 z M 13.5 10 h 2 v 2 h -2 z M 10.5 12 h 3 v 2 h 1 v 2 h -1 v -1 h -3 v 1 h -1 v -2 h 1 z"
+                                                fill="#ff7878" />
+                                        </svg>
+                                        {% elif ov.name == 'no_glint' %}
+                                        <svg class="overlay-svg" viewBox="0 0 24 24" fill="none" stroke-width="1.5">
+                                            <path d="M12 3 L14.5 8.5 L20 11 L14.5 13.5 L12 19 L9.5 13.5 L4 11 L9.5 8.5 Z"
+                                                fill="rgba(180,100,255,0.15)" stroke="#b464ff" stroke-width="1.5"
+                                                stroke-linejoin="round" />
+                                            <path d="M19 4 L20 6 L22 7 L20 8 L19 10 L18 8 L16 7 L18 6 Z"
+                                                fill="rgba(180,100,255,0.15)" stroke="#b464ff" stroke-width="1"
+                                                stroke-linejoin="round" />
+                                            <line x1="5" y1="5" x2="19" y2="19" stroke="#ff4444" stroke-width="2"
+                                                stroke-linecap="round" />
+                                        </svg>
+                                        {% elif ov.name == 'blue_overlay' %}
+                                        <svg class="overlay-svg" viewBox="0 0 24 24" fill="none">
+                                            <!-- Écran -->
+                                            <rect x="2" y="3" width="20" height="15" rx="2"
+                                                fill="rgba(30,100,255,0.18)" stroke="#3296ff" stroke-width="1.2" />
+                                            <!-- Teinte bleue translucide -->
+                                            <rect x="2" y="3" width="20" height="15" rx="2"
+                                                fill="rgba(50,140,255,0.22)" />
+                                            <!-- Lignes de scan horizontales -->
+                                            <line x1="2" y1="7"  x2="22" y2="7"  stroke="#64b8ff" stroke-width="0.5" opacity="0.5" />
+                                            <line x1="2" y1="11" x2="22" y2="11" stroke="#64b8ff" stroke-width="0.5" opacity="0.5" />
+                                            <line x1="2" y1="15" x2="22" y2="15" stroke="#64b8ff" stroke-width="0.5" opacity="0.5" />
+                                            <!-- Pied de l'écran -->
+                                            <path d="M9 18 L9 21 L15 21 L15 18" stroke="#3296ff" stroke-width="1.2" fill="none" stroke-linecap="round" />
+                                            <line x1="7" y1="21" x2="17" y2="21" stroke="#3296ff" stroke-width="1.2" stroke-linecap="round" />
+                                            <!-- Icône filtre au centre -->
+                                            <circle cx="12" cy="10.5" r="3" fill="rgba(50,140,255,0.35)" stroke="#64b8ff" stroke-width="1" />
+                                            <text x="12" y="13" text-anchor="middle" font-size="4" fill="#ffffff" opacity="0.9">B</text>
+                                        </svg>
+                                        {% elif ov.name == 'low_fire' %}
+                                        <svg class="overlay-svg" viewBox="0 0 24 24" fill="none">
+                                            <!-- Sol -->
+                                            <rect x="1" y="20" width="22" height="2" rx="1" fill="rgba(255,120,30,0.15)" stroke="rgba(255,120,30,0.3)" stroke-width="0.5" />
+                                            <!-- Flamme principale basse -->
+                                            <path d="M12 20 C10 20 8 18 9 16 C9.5 17 10.5 17.5 10.5 17.5 C10 15 11 13 12 14 C12 14 11.5 16 13 16 C13.5 14.5 14 13 15 14.5 C15.5 16 14.5 18 15 18 C16 17 16 16 16 16 C17 17.5 16 19.5 14.5 20 Z"
+                                                fill="rgba(255,100,20,0.85)" stroke="none" />
+                                            <!-- Cœur de flamme jaune -->
+                                            <path d="M12 20 C11 20 10 18.5 10.5 17.5 C11 18 11.5 18 11.5 18 C11.2 17 12 16 12.5 16.5 C12.7 17.2 12 18.5 13 18.5 C13.8 17.5 13.8 16.5 14 17 C14.5 18 13.8 19.5 13 20 Z"
+                                                fill="rgba(255,210,50,0.9)" stroke="none" />
+                                            <!-- Petite flamme gauche -->
+                                            <path d="M8 20 C7 20 6.5 18.5 7 17.5 C7.3 18.2 7.8 18 7.8 18 C7.5 17 8 16 8.5 16.5 C8.7 17.5 8 18.5 8.8 18.8 C9.3 18 9.5 17 9.5 17.5 C10 18.5 9.5 19.5 8.5 20 Z"
+                                                fill="rgba(255,80,10,0.7)" stroke="none" />
+                                            <!-- Petite flamme droite -->
+                                            <path d="M16 20 C15.2 20 14.8 18.5 15.2 17.5 C15.5 18.2 16 18 16 18 C15.8 17 16.2 16 16.8 16.5 C17 17.5 16.3 18.5 17 18.8 C17.5 18 17.7 17 17.8 17.5 C18.2 18.5 17.8 19.5 16.8 20 Z"
+                                                fill="rgba(255,80,10,0.7)" stroke="none" />
+                                        </svg>
+                                        {% elif ov.name == 'numero_protection' %}
+                                        <svg class="overlay-svg" viewBox="0 0 24 24" fill="none">
+                                            <!-- Plastron stylisé -->
+                                            <path d="M4 7 L12 4 L20 7 L20 15 Q20 20 12 22 Q4 20 4 15 Z"
+                                                fill="rgba(80,180,255,0.15)" stroke="#50b4ff" stroke-width="1.2" stroke-linejoin="round"/>
+                                            <!-- Numéro P4 au centre -->
+                                            <text x="9" y="15.5" font-family="monospace" font-size="6.5" font-weight="bold"
+                                                fill="#50b4ff" opacity="0.95">P4</text>
+                                        </svg>
+                                        {% else %}
+                                        <svg class="overlay-svg" viewBox="0 0 24 24" fill="none" stroke-width="1.5">
+                                            <rect x="3" y="3" width="18" height="18" rx="3" fill="rgba(147,130,255,0.1)"
+                                                stroke="#9382ff" stroke-width="1.2" />
+                                            <path d="M8 12h8M12 8v8" stroke="#9382ff" opacity="0.6"
+                                                stroke-linecap="round" />
+                                        </svg>
+                                        {% endif %}
+                                    </div>
+                                    <span class="overlay-label">{{ ov.name.replace('_', ' ').upper() }}</span>
+                                    {% if ov.name == 'blue_overlay' %}
+                                    <span class="overlay-disclaimer">⚠ Remplace blocs &amp; sky</span>
+                                    {% elif ov.name == 'minecon' %}
+                                    <span class="overlay-disclaimer">⚠ AZ-Client uniquement</span>
+                                    {% elif ov.name == 'clear_hotbar' %}
+                                    <span class="overlay-disclaimer">⚠ Efface la hotbar (pas les items)</span>
+                                    {% elif ov.name == 'blacksky' %}
+                                    <span class="overlay-disclaimer">⚠ Incompatible avec le choix de sky</span>
+                                    {% elif ov.name == 'numero_protection' %}
+                                    <span class="overlay-disclaimer">⚠ Remplace le choix de l'armure</span>
+                                    {% endif %}
+                                    <div class="check-badge">✓</div>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                        <div class="v-divider"></div>
+                        <div class="split-side">
+                            <h3 class="sub-title">SKY</h3>
+                            <div class="grid">
+                                {% for sky in sub_cats['skys'].files %}
+                                <div class="item-card sky-card" onclick="selectSky('{{ sky.name }}', this)" {% if
+                                    sky.has_video %}
+                                    onmouseenter="showSkyPreview('/static/library/skys/{{ sky.name }}/{{ sky.video }}', this)"
+                                    onmouseleave="hideSkyPreview()" {% endif %}>
+                                    <svg class="sky-svg" viewBox="0 0 24 24" fill="none">
+                                        <rect x="2" y="2" width="20" height="20" rx="3" fill="rgba(100,180,255,0.1)"
+                                            stroke="#64b4ff" stroke-width="1.2" />
+                                        <circle cx="17" cy="7" r="3" fill="#ffd250" opacity="0.6" />
+                                        <path d="M2 16 Q6 12 10 14 T18 13 L22 16 V20 Q22 22 20 22 H4 Q2 22 2 20Z"
+                                            fill="rgba(100,180,255,0.2)" stroke="#64b4ff" stroke-width="0.8" />
+                                    </svg>
+                                    <span class="overlay-label">{{ sky.name.replace('_', ' ').upper() }}</span>
+                                    <div class="check-badge">✓</div>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="h-divider"></div>
+                    <div class="avance-bottom">
+                        <h3 class="sub-title">BREAK ANIMATION</h3>
+                        <div class="grid break-avance-grid">
+                            {% for i in range(1, 11) %}
+                            <div class="item-card break-card" id="break-card-{{ i }}"
+                                 onclick="selectBreakPack('{{ i }}')"
+                                 onmouseenter="showBreakPreview('/static/library/break/{{ i }}/preview.webm', this)"
+                                 onmouseleave="hideBreakPreview()">
+                                <img class="break-thumb-avance" src="/static/library/break/{{ i }}/destroy_stage_5.png" alt="Break {{ i }}">
+                                <span class="overlay-label">Break n°{{ i }}</span>
+                                <div class="check-badge">✓</div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+                {# GÉNÉRIQUE #}
+                {% else %}
+                {% set UHC_TITLES = {'pommes_or': "POMMES D'OR", 'fishing_rod': 'CANNE À PÊCHE', 'uhc_armures': 'ARMURES', 'bobber': 'HAMEÇON', 'cisailles': 'CISAILLES'} %}
+                {% for sub_id, sub_data in sub_cats.items() %}
+                {% if sub_id == 'epees' and game_mode == 'uhc' %}
+                <section class="sub-section">
+                    <div class="sub-title-row">
+                        <h3 class="sub-title">ÉPÉES</h3>
+                        <span class="sub-disclaimer">⚠ Sélectionner l'épée en fer + l'épée en diamant via le menu au clic</span>
+                    </div>
+                    <div class="epee-color-filter" id="epee-color-filter-uhc">
+                        <span class="epee-color-filter-label">Filtre de couleur</span>
+                        <div class="ecf-dots">
+                            <div class="ecf-dot-trigger active" data-color="all" onclick="filterEpeesByColor('all', this)" title="Toutes"></div>
+                            <div class="ecf-dots-expanded">
+                                <div class="ecf-dot ecf-dot-bleu"   data-color="bleu"   onclick="filterEpeesByColor('bleu', this)"   title="Bleu"></div>
+                                <div class="ecf-dot ecf-dot-rouge"  data-color="rouge"  onclick="filterEpeesByColor('rouge', this)"  title="Rouge"></div>
+                                <div class="ecf-dot ecf-dot-vert"   data-color="vert"   onclick="filterEpeesByColor('vert', this)"   title="Vert"></div>
+                                <div class="ecf-dot ecf-dot-blanc"  data-color="blanc"  onclick="filterEpeesByColor('blanc', this)"  title="Blanc"></div>
+                                <div class="ecf-dot ecf-dot-violet" data-color="violet" onclick="filterEpeesByColor('violet', this)" title="Violet"></div>
+                                <div class="ecf-dot ecf-dot-noir"   data-color="noir"   onclick="filterEpeesByColor('noir', this)"   title="Noir"></div>
+                                <div class="ecf-dot ecf-dot-orange" data-color="orange" onclick="filterEpeesByColor('orange', this)" title="Orange"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="grid">
+                        {% for f in sub_data.files %}{{ render_card('epees_uhc', f, sub_data.path) }}{% endfor %}
+                    </div>
+                </section>
+                {% elif sub_id == 'epees' and game_mode in ['bedwars', 'all'] %}
+                <section class="sub-section">
+                    <h3 class="sub-title">ÉPÉES</h3>
+                    <div class="epee-color-filter" id="epee-color-filter-bedwars">
+                        <span class="epee-color-filter-label">Filtre de couleur</span>
+                        <div class="ecf-dots">
+                            <div class="ecf-dot-trigger active" data-color="all" onclick="filterEpeesByColor('all', this)" title="Toutes"></div>
+                            <div class="ecf-dots-expanded">
+                                <div class="ecf-dot ecf-dot-bleu"   data-color="bleu"   onclick="filterEpeesByColor('bleu', this)"   title="Bleu"></div>
+                                <div class="ecf-dot ecf-dot-rouge"  data-color="rouge"  onclick="filterEpeesByColor('rouge', this)"  title="Rouge"></div>
+                                <div class="ecf-dot ecf-dot-vert"   data-color="vert"   onclick="filterEpeesByColor('vert', this)"   title="Vert"></div>
+                                <div class="ecf-dot ecf-dot-blanc"  data-color="blanc"  onclick="filterEpeesByColor('blanc', this)"  title="Blanc"></div>
+                                <div class="ecf-dot ecf-dot-violet" data-color="violet" onclick="filterEpeesByColor('violet', this)" title="Violet"></div>
+                                <div class="ecf-dot ecf-dot-noir"   data-color="noir"   onclick="filterEpeesByColor('noir', this)"   title="Noir"></div>
+                                <div class="ecf-dot ecf-dot-orange" data-color="orange" onclick="filterEpeesByColor('orange', this)" title="Orange"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="grid">
+                        {% for f in sub_data.files %}{{ render_card('epees_bedwars', f, sub_data.path) }}{% endfor %}
+                    </div>
+                </section>
+                {% else %}
+                <section class="sub-section">
+                    <h3 class="sub-title">{{ UHC_TITLES.get(sub_id, sub_id.upper().replace('_', ' ')) }}</h3>
+                    {% if sub_id == 'epees' %}
+                    <div class="epee-color-filter" id="epee-color-filter-rush">
+                        <span class="epee-color-filter-label">Filtre de couleur</span>
+                        <div class="ecf-dots">
+                            <div class="ecf-dot-trigger active" data-color="all" onclick="filterEpeesByColor('all', this)" title="Toutes"></div>
+                            <div class="ecf-dots-expanded">
+                                <div class="ecf-dot ecf-dot-bleu"   data-color="bleu"   onclick="filterEpeesByColor('bleu', this)"   title="Bleu"></div>
+                                <div class="ecf-dot ecf-dot-rouge"  data-color="rouge"  onclick="filterEpeesByColor('rouge', this)"  title="Rouge"></div>
+                                <div class="ecf-dot ecf-dot-vert"   data-color="vert"   onclick="filterEpeesByColor('vert', this)"   title="Vert"></div>
+                                <div class="ecf-dot ecf-dot-blanc"  data-color="blanc"  onclick="filterEpeesByColor('blanc', this)"  title="Blanc"></div>
+                                <div class="ecf-dot ecf-dot-violet" data-color="violet" onclick="filterEpeesByColor('violet', this)" title="Violet"></div>
+                                <div class="ecf-dot ecf-dot-noir"   data-color="noir"   onclick="filterEpeesByColor('noir', this)"   title="Noir"></div>
+                                <div class="ecf-dot ecf-dot-orange" data-color="orange" onclick="filterEpeesByColor('orange', this)" title="Orange"></div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+                    <div class="grid {{ 'armor-grid' if sub_id in ['armures', 'uhc_armures'] else '' }}">
+                        {% for f in sub_data.files %}{{ render_card(sub_id, f, sub_data.path) }}{% endfor %}
+                    </div>
+                </section>
+                {% endif %}
+                {% endfor %}
+                {% endif %}
+            </div>
+        </div>
+        {% endfor %}
+        <div class="actions-footer"><button class="btn-clear" onclick="clearSelection()">RÉINITIALISER TOUS LES
+                CHOIX</button></div>
+    </main>
+    <button class="fab-palette" id="fab-palette" onclick="openHSLPanel()" title="Personnaliser les couleurs">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"
+            stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10" />
+            <circle cx="12" cy="7" r="1.5" fill="#ff6b6b" stroke="none" />
+            <circle cx="7.5" cy="11" r="1.5" fill="#ffd43b" stroke="none" />
+            <circle cx="9" cy="16" r="1.5" fill="#51cf66" stroke="none" />
+            <circle cx="16.5" cy="11" r="1.5" fill="#339af0" stroke="none" />
+            <circle cx="15" cy="16" r="1.5" fill="#cc5de8" stroke="none" />
+        </svg>
+        <div class="fab-palette-dot"></div>
+        <span class="fab-palette-new">NEW</span>
+    </button>
+    <button class="fab" onclick="openModal()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#4caf50" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" width="22" height="22"><polyline points="20 6 9 17 4 12"/></svg>
+    </button>
+
+    <!-- Settings Panel -->
+    <div id="settings-panel" class="settings-panel">
+        <a href="/all" class="settings-logout-btn" style="color:#a78bfa;border-color:rgba(167,139,250,0.25);margin-bottom:6px;">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="13" height="13"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+            Tout modifier
+        </a>
+        <div class="settings-divider"></div>
+
+        <a href="/all" class="settings-logout-btn" style="color:#a78bfa;border-color:rgba(167,139,250,0.25);margin-bottom:6px;">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="13" height="13"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+            Tout modifier
+        </a>
+        <div class="settings-divider"></div>
+
+        <div class="settings-section-title">COULEUR DU THÈME</div>
+        <div class="settings-color-swatches">
+            <button class="settings-swatch" data-color="#6748FE" style="background:#6748FE" onclick="setThemeColor('#6748FE')" title="Violet"></button>
+            <button class="settings-swatch" data-color="#4a9eff" style="background:#4a9eff" onclick="setThemeColor('#4a9eff')" title="Bleu"></button>
+            <button class="settings-swatch" data-color="#51cf66" style="background:#51cf66" onclick="setThemeColor('#51cf66')" title="Vert"></button>
+            <button class="settings-swatch" data-color="#ffd43b" style="background:#ffd43b" onclick="setThemeColor('#ffd43b')" title="Jaune"></button>
+            <button class="settings-swatch" data-color="#ff9f43" style="background:#ff9f43" onclick="setThemeColor('#ff9f43')" title="Orange"></button>
+            <button class="settings-swatch" data-color="#ff6b6b" style="background:#ff6b6b" onclick="setThemeColor('#ff6b6b')" title="Rouge"></button>
+            <button class="settings-swatch" data-color="#cc5de8" style="background:#cc5de8" onclick="setThemeColor('#cc5de8')" title="Violet rosé"></button>
+            <button class="settings-swatch" data-color="#00d2d3" style="background:#00d2d3" onclick="setThemeColor('#00d2d3')" title="Cyan"></button>
+            <label class="settings-swatch settings-swatch-custom" title="Couleur personnalisée">
+                <input type="color" id="settings-custom-color" oninput="setThemeColor(this.value)">
+            </label>
+        </div>
+
+        <div class="settings-divider"></div>
+        <div class="settings-section-title">FOND D'ÉCRAN</div>
+        <div class="settings-bg-list" id="settings-bg-list">
+            <div class="settings-bg-loading">Chargement...</div>
+        </div>
+
+        <div class="settings-divider"></div>
+        <div class="settings-section-title">VERSION DU PACK</div>
+        <div class="settings-version-pills">
+            <button class="settings-version-pill active" data-v="1.8" onclick="setPackVersion('1.8')">1.8.9</button>
+            <button class="settings-version-pill" data-v="1.9" onclick="setPackVersion('1.9')">1.9.4</button>
+        </div>
+
+        <div class="settings-divider"></div>
+        <div class="settings-section-title">BASE DE TEXTURE</div>
+        <button class="settings-base-trigger" id="settings-base-trigger" onclick="toggleBasePicker(event, this)">
+            <div class="base-trigger-icon" id="base-trigger-icon"></div>
+            <span class="base-trigger-name" id="base-trigger-name">Aucun (défaut)</span>
+            <span class="base-trigger-arrow">▾</span>
+        </button>
+
+        <div class="settings-divider"></div>
+        <div class="settings-section-title">MON PACK</div>
+        <div class="settings-upload-zone" id="settings-upload-zone">
+            <div class="settings-upload-current" id="settings-upload-current" style="display:none">
+                <img class="settings-upload-icon" id="settings-upload-icon-img" src="" alt="">
+                <span class="settings-upload-name" id="settings-upload-name"></span>
+                <button class="settings-upload-remove" onclick="removeUploadedPack()" title="Retirer ce pack">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" width="12" height="12"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+            </div>
+            <label class="settings-upload-btn" id="settings-upload-btn" title="Importer un pack .zip">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="13" height="13"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                <span id="settings-upload-btn-label">Importer un pack (.zip)</span>
+                <input type="file" id="settings-pack-file" accept=".zip" style="display:none" onchange="handlePackUpload(this)">
+            </label>
+        </div>
+
+        <div class="settings-divider"></div>
+        <div class="settings-toggle-item">
+            <div class="settings-toggle-label">AFFICHAGE</div>
+            <div class="settings-display-btns">
+                <button class="settings-display-btn active" data-mode="grid" onclick="setDisplayMode('grid')" title="Grille">
+                    <svg viewBox="0 0 16 16" fill="currentColor" width="11" height="11"><rect x="1" y="1" width="6" height="6" rx="1"/><rect x="9" y="1" width="6" height="6" rx="1"/><rect x="1" y="9" width="6" height="6" rx="1"/><rect x="9" y="9" width="6" height="6" rx="1"/></svg>
+                </button>
+                <button class="settings-display-btn" data-mode="list" onclick="setDisplayMode('list')" title="Liste">
+                    <svg viewBox="0 0 16 16" fill="currentColor" width="11" height="11"><rect x="1" y="2" width="14" height="2.5" rx="1.2"/><rect x="1" y="6.8" width="14" height="2.5" rx="1.2"/><rect x="1" y="11.5" width="14" height="2.5" rx="1.2"/></svg>
+                </button>
+            </div>
+        </div>
+        <div class="settings-toggle-item">
+            <div class="settings-toggle-label">ANIMATIONS</div>
+            <button class="settings-toggle-btn on" id="toggle-animations" onclick="toggleAnimations()"></button>
+        </div>
+        <div class="settings-toggle-item">
+            <div class="settings-toggle-label">SONS</div>
+            <button class="settings-toggle-btn" id="toggle-sounds" onclick="toggleSounds()"></button>
+        </div>
+        <div class="settings-toggle-item" data-show-modes="uhc bedwars rush tower all">
+            <div class="settings-toggle-label">PRÉVISUALISATION 3D</div>
+            <button class="settings-toggle-btn on" id="toggle-armor3d" onclick="toggleArmor3d()"></button>
+        </div>
+        <div class="settings-toggle-item">
+            <div class="settings-toggle-label">APERÇU OVERLAYS / SKYS</div>
+            <button class="settings-toggle-btn on" id="toggle-previews" onclick="togglePreviews()"></button>
+        </div>
+        <div class="settings-toggle-item" data-show-modes="uhc bedwars all">
+            <div class="settings-toggle-label">MATÉRIAU DE PRÉVISUALISATION</div>
+            <div class="settings-version-pills" style="margin-top:0; flex-shrink:0;">
+                <button class="settings-version-pill active" data-mat="diamant" onclick="setPreviewMaterial('diamant')">Diamant</button>
+                <button class="settings-version-pill" data-mat="fer" onclick="setPreviewMaterial('fer')">Fer</button>
+            </div>
+        </div>
+        <div class="settings-toggle-item" data-show-modes="bedwars all">
+            <div class="settings-toggle-label">COULEUR LAINE</div>
+            <div class="settings-wool-swatches">
+                <button class="settings-wool-swatch active" data-wool="bleu"  onclick="setWoolColor('bleu')"  title="Bleu"  style="background:#3a5fce;"></button>
+                <button class="settings-wool-swatch"        data-wool="rouge" onclick="setWoolColor('rouge')" title="Rouge" style="background:#b82d2d;"></button>
+                <button class="settings-wool-swatch"        data-wool="vert"  onclick="setWoolColor('vert')"  title="Vert"  style="background:#3a8c3a;"></button>
+                <button class="settings-wool-swatch"        data-wool="jaune" onclick="setWoolColor('jaune')" title="Jaune" style="background:#c9a21a;"></button>
+            </div>
+        </div>
+
+        <div class="settings-divider"></div>
+        <button class="settings-random-btn" onclick="randomizePack()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="14" height="14"><rect x="2" y="2" width="20" height="20" rx="4"/><circle cx="8.5" cy="8.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="15.5" cy="8.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="8.5" cy="15.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="15.5" cy="15.5" r="1.2" fill="currentColor" stroke="none"/></svg>
+            Générer un pack au hasard
+        </button>
+
+        <div style="height:5px;"></div>
+        <button class="settings-reset-btn" onclick="resetSession()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="13" height="13"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-4.85"/></svg>
+            Réinitialiser la session
+        </button>
+
+    </div>
+
+    {% if game_mode == 'uhc' %}
+    <img id="prev-epees_diamant" src="" style="position:absolute;width:0;height:0;opacity:0;">
+    <img id="prev-epees_fer" src="" style="position:absolute;width:0;height:0;opacity:0;">
+    <img id="prev-epees_bois" src="" style="position:absolute;width:0;height:0;opacity:0;">
+    <img id="prev-epees_pierre" src="" style="position:absolute;width:0;height:0;opacity:0;">
+    {% endif %}
+    {% if game_mode in ['rush', 'tower'] %}
+    <img id="prev-epees_diamant" src="" style="position:absolute;width:0;height:0;opacity:0;">
+    <img id="prev-epees_fer" src="" style="position:absolute;width:0;height:0;opacity:0;">
+    <img id="prev-epees_bois" src="" style="position:absolute;width:0;height:0;opacity:0;">
+    <img id="prev-epees_pierre" src="" style="position:absolute;width:0;height:0;opacity:0;">
+    {% endif %}
+    {% if game_mode == 'bedwars' %}
+    <img id="prev-epees_diamant" src="" style="position:absolute;width:0;height:0;opacity:0;">
+    <img id="prev-epees_fer" src="" style="position:absolute;width:0;height:0;opacity:0;">
+    <img id="prev-epees_bois" src="" style="position:absolute;width:0;height:0;opacity:0;">
+    <img id="prev-epees_pierre" src="" style="position:absolute;width:0;height:0;opacity:0;">
+    {% endif %}
+    {% if game_mode == 'all' %}
+    <img id="prev-epees_diamant" src="" style="position:absolute;width:0;height:0;opacity:0;">
+    <img id="prev-epees_fer" src="" style="position:absolute;width:0;height:0;opacity:0;">
+    <img id="prev-epees_bois" src="" style="position:absolute;width:0;height:0;opacity:0;">
+    <img id="prev-epees_pierre" src="" style="position:absolute;width:0;height:0;opacity:0;">
+    {% endif %}
+
+    <!-- HSL COLOR PANEL -->
+    <div id="hsl-panel-overlay">
+        <div class="hsl-panel">
+            <div class="hsl-panel-header">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"
+                    stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="10" />
+                    <circle cx="12" cy="7" r="1.5" fill="currentColor" stroke="none" />
+                    <circle cx="7.5" cy="11" r="1.5" fill="currentColor" stroke="none" />
+                    <circle cx="9" cy="16" r="1.5" fill="currentColor" stroke="none" />
+                    <circle cx="16.5" cy="11" r="1.5" fill="currentColor" stroke="none" />
+                    <circle cx="15" cy="16" r="1.5" fill="currentColor" stroke="none" />
+                </svg>
+                <h2>COULEURS</h2>
+            </div>
+            <p class="hsl-panel-subtitle">Ajustez la teinte, la saturation et la luminosité de vos textures</p>
+
+            <div class="hsl-items-grid">
+                {% if game_mode == 'uhc' %}
+                <!-- Épée en diamant (UHC) -->
+                <div class="hsl-item-card" id="hsl-card-epees_diamant">
+                    <div class="hsl-item-top">
+                        <div class="hsl-preview-box">
+                            <img id="hsl-prev-epees_diamant" src="" alt="" style="display:none;">
+                            <span class="hsl-preview-placeholder">⚔</span>
+                        </div>
+                        <div class="hsl-item-info">
+                            <span class="hsl-item-label">Épée diamant</span>
+                            <span class="hsl-item-status" id="hsl-status-epees_diamant">Aucune sélection</span>
+                        </div>
+                        <div class="hsl-color-swatch" id="hsl-swatch-epees_diamant" style="background:#888;"></div>
+                    </div>
+                    <div class="hsl-sliders">
+                        <div class="hsl-slider-row">
+                            <span class="hsl-slider-label hsl-lbl-hue">TEINTE</span>
+                            <div class="hsl-slider-track">
+                                <input type="range" class="hsl-slider hue-slider" id="hsl-h-epees_diamant" min="0" max="360"
+                                    value="0" oninput="onHSLChange('epees_diamant')">
+                            </div>
+                            <span class="hsl-slider-value" id="hsl-hv-epees_diamant">0°</span>
+                        </div>
+                        <div class="hsl-slider-row">
+                            <span class="hsl-slider-label hsl-lbl-sat">SAT.</span>
+                            <div class="hsl-slider-track">
+                                <input type="range" class="hsl-slider sat-slider" id="hsl-s-epees_diamant" min="0" max="100"
+                                    value="50" oninput="onHSLChange('epees_diamant')">
+                            </div>
+                            <span class="hsl-slider-value" id="hsl-sv-epees_diamant">0%</span>
+                        </div>
+                        <div class="hsl-slider-row">
+                            <span class="hsl-slider-label hsl-lbl-lit">LUM.</span>
+                            <div class="hsl-slider-track">
+                                <input type="range" class="hsl-slider lit-slider" id="hsl-l-epees_diamant" min="0" max="100"
+                                    value="50" oninput="onHSLChange('epees_diamant')">
+                            </div>
+                            <span class="hsl-slider-value" id="hsl-lv-epees_diamant">50%</span>
+                        </div>
+                    </div>
+                    <div class="hsl-presets">
+                        <span class="hsl-presets-label">PRESET</span>
+                        <button class="hsl-preset-btn hsl-preset-bois" onclick="applyHSLPreset('epees_diamant', 25, 55, 42)">BOIS</button>
+                        <button class="hsl-preset-btn hsl-preset-pierre" onclick="applyHSLPreset('epees_diamant', 210, 6, 50)">PIERRE</button>
+                        <button class="hsl-preset-btn hsl-preset-fer" onclick="applyHSLPreset('epees_diamant', 0, 0, 65)">FER</button>
+                        <button class="hsl-preset-btn hsl-preset-diamant" onclick="applyHSLPreset('epees_diamant', 188, 72, 52)">DIAMANT</button>
+                    </div>
+                </div>
+
+                <!-- Épée en fer (UHC) -->
+                <div class="hsl-item-card" id="hsl-card-epees_fer">
+                    <div class="hsl-item-top">
+                        <div class="hsl-preview-box">
+                            <img id="hsl-prev-epees_fer" src="" alt="" style="display:none;">
+                            <span class="hsl-preview-placeholder">🗡</span>
+                        </div>
+                        <div class="hsl-item-info">
+                            <span class="hsl-item-label">Épée en fer</span>
+                            <span class="hsl-item-status" id="hsl-status-epees_fer">Aucune sélection</span>
+                        </div>
+                        <div class="hsl-color-swatch" id="hsl-swatch-epees_fer" style="background:#888;"></div>
+                    </div>
+                    <div class="hsl-sliders">
+                        <div class="hsl-slider-row">
+                            <span class="hsl-slider-label hsl-lbl-hue">TEINTE</span>
+                            <div class="hsl-slider-track">
+                                <input type="range" class="hsl-slider hue-slider" id="hsl-h-epees_fer" min="0" max="360"
+                                    value="0" oninput="onHSLChange('epees_fer')">
+                            </div>
+                            <span class="hsl-slider-value" id="hsl-hv-epees_fer">0°</span>
+                        </div>
+                        <div class="hsl-slider-row">
+                            <span class="hsl-slider-label hsl-lbl-sat">SAT.</span>
+                            <div class="hsl-slider-track">
+                                <input type="range" class="hsl-slider sat-slider" id="hsl-s-epees_fer" min="0" max="100"
+                                    value="50" oninput="onHSLChange('epees_fer')">
+                            </div>
+                            <span class="hsl-slider-value" id="hsl-sv-epees_fer">0%</span>
+                        </div>
+                        <div class="hsl-slider-row">
+                            <span class="hsl-slider-label hsl-lbl-lit">LUM.</span>
+                            <div class="hsl-slider-track">
+                                <input type="range" class="hsl-slider lit-slider" id="hsl-l-epees_fer" min="0" max="100"
+                                    value="50" oninput="onHSLChange('epees_fer')">
+                            </div>
+                            <span class="hsl-slider-value" id="hsl-lv-epees_fer">50%</span>
+                        </div>
+                    </div>
+                    <div class="hsl-presets">
+                        <span class="hsl-presets-label">PRESET</span>
+                        <button class="hsl-preset-btn hsl-preset-bois" onclick="applyHSLPreset('epees_fer', 25, 55, 42)">BOIS</button>
+                        <button class="hsl-preset-btn hsl-preset-pierre" onclick="applyHSLPreset('epees_fer', 210, 6, 50)">PIERRE</button>
+                        <button class="hsl-preset-btn hsl-preset-fer" onclick="applyHSLPreset('epees_fer', 0, 0, 65)">FER</button>
+                        <button class="hsl-preset-btn hsl-preset-diamant" onclick="applyHSLPreset('epees_fer', 188, 72, 52)">DIAMANT</button>
+                    </div>
+                </div>
+
+                <!-- Pommes (UHC) -->
+                <div class="hsl-item-card" id="hsl-card-pommes">
+                    <div class="hsl-item-top">
+                        <div class="hsl-preview-box">
+                            <img id="hsl-prev-pommes" src="" alt="" style="display:none;">
+                            <span class="hsl-preview-placeholder">🍎</span>
+                        </div>
+                        <div class="hsl-item-info">
+                            <span class="hsl-item-label">Pomme</span>
+                            <span class="hsl-item-status" id="hsl-status-pommes">Aucune sélection</span>
+                        </div>
+                        <div class="hsl-color-swatch" id="hsl-swatch-pommes" style="background:#888;"></div>
+                    </div>
+                    <div class="hsl-sliders">
+                        <div class="hsl-slider-row">
+                            <span class="hsl-slider-label hsl-lbl-hue">TEINTE</span>
+                            <div class="hsl-slider-track">
+                                <input type="range" class="hsl-slider hue-slider" id="hsl-h-pommes" min="0" max="360"
+                                    value="0" oninput="onHSLChange('pommes')">
+                            </div>
+                            <span class="hsl-slider-value" id="hsl-hv-pommes">0°</span>
+                        </div>
+                        <div class="hsl-slider-row">
+                            <span class="hsl-slider-label hsl-lbl-sat">SAT.</span>
+                            <div class="hsl-slider-track">
+                                <input type="range" class="hsl-slider sat-slider" id="hsl-s-pommes" min="0" max="100"
+                                    value="50" oninput="onHSLChange('pommes')">
+                            </div>
+                            <span class="hsl-slider-value" id="hsl-sv-pommes">0%</span>
+                        </div>
+                        <div class="hsl-slider-row">
+                            <span class="hsl-slider-label hsl-lbl-lit">LUM.</span>
+                            <div class="hsl-slider-track">
+                                <input type="range" class="hsl-slider lit-slider" id="hsl-l-pommes" min="0" max="100"
+                                    value="50" oninput="onHSLChange('pommes')">
+                            </div>
+                            <span class="hsl-slider-value" id="hsl-lv-pommes">50%</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Pommes en or (UHC) -->
+                <div class="hsl-item-card" id="hsl-card-pommes_or">
+                    <div class="hsl-item-top">
+                        <div class="hsl-preview-box">
+                            <img id="hsl-prev-pommes_or" src="" alt="" style="display:none;">
+                            <span class="hsl-preview-placeholder">🌟</span>
+                        </div>
+                        <div class="hsl-item-info">
+                            <span class="hsl-item-label">Pomme en or</span>
+                            <span class="hsl-item-status" id="hsl-status-pommes_or">Aucune sélection</span>
+                        </div>
+                        <div class="hsl-color-swatch" id="hsl-swatch-pommes_or" style="background:#888;"></div>
+                    </div>
+                    <div class="hsl-sliders">
+                        <div class="hsl-slider-row">
+                            <span class="hsl-slider-label hsl-lbl-hue">TEINTE</span>
+                            <div class="hsl-slider-track">
+                                <input type="range" class="hsl-slider hue-slider" id="hsl-h-pommes_or" min="0" max="360"
+                                    value="0" oninput="onHSLChange('pommes_or')">
+                            </div>
+                            <span class="hsl-slider-value" id="hsl-hv-pommes_or">0°</span>
+                        </div>
+                        <div class="hsl-slider-row">
+                            <span class="hsl-slider-label hsl-lbl-sat">SAT.</span>
+                            <div class="hsl-slider-track">
+                                <input type="range" class="hsl-slider sat-slider" id="hsl-s-pommes_or" min="0" max="100"
+                                    value="50" oninput="onHSLChange('pommes_or')">
+                            </div>
+                            <span class="hsl-slider-value" id="hsl-sv-pommes_or">0%</span>
+                        </div>
+                        <div class="hsl-slider-row">
+                            <span class="hsl-slider-label hsl-lbl-lit">LUM.</span>
+                            <div class="hsl-slider-track">
+                                <input type="range" class="hsl-slider lit-slider" id="hsl-l-pommes_or" min="0" max="100"
+                                    value="50" oninput="onHSLChange('pommes_or')">
+                            </div>
+                            <span class="hsl-slider-value" id="hsl-lv-pommes_or">50%</span>
+                        </div>
+                    </div>
+                </div>
+                <!-- Armure en fer (UHC) -->
+                <div class="hsl-item-card" id="hsl-card-uhc_armures_fer">
+                    <div class="hsl-item-top">
+                        <div class="hsl-preview-box hsl-armor-box" id="hsl-preview-box-uhc_armures_fer">
+                            <div class="hsl-armor-preview" id="hsl-armor-prev-uhc_armures_fer" style="display:none;">
+                                <div class="armor-preview-box">
+                                    <svg class="ghost-silhouette" viewBox="0 0 16 32">
+                                        <rect x="4" y="0" width="8" height="8" fill="currentColor" opacity="0.15"></rect>
+                                        <rect x="4" y="8" width="8" height="12" fill="currentColor" opacity="0.15"></rect>
+                                        <rect x="0" y="8" width="4" height="12" fill="currentColor" opacity="0.15"></rect>
+                                        <rect x="12" y="8" width="4" height="12" fill="currentColor" opacity="0.15"></rect>
+                                        <rect x="4" y="20" width="8" height="12" fill="currentColor" opacity="0.15"></rect>
+                                    </svg>
+                                    <div class="armor-piece helmet"></div>
+                                    <div class="armor-piece body"></div>
+                                    <div class="armor-piece l-arm"></div>
+                                    <div class="armor-piece r-arm"></div>
+                                    <div class="armor-piece legs"></div>
+                                    <div class="armor-piece boots"></div>
+                                </div>
+                            </div>
+                            <span class="hsl-preview-placeholder" id="hsl-ph-uhc_armures_fer">🛡</span>
+                        </div>
+                        <div class="hsl-item-info">
+                            <span class="hsl-item-label">Armure en fer</span>
+                            <span class="hsl-item-status" id="hsl-status-uhc_armures_fer">Aucune sélection</span>
+                        </div>
+                        <div class="hsl-color-swatch" id="hsl-swatch-uhc_armures_fer" style="background:#888;"></div>
+                    </div>
+                    <div class="hsl-sliders">
+                        <div class="hsl-slider-row">
+                            <span class="hsl-slider-label hsl-lbl-hue">TEINTE</span>
+                            <div class="hsl-slider-track">
+                                <input type="range" class="hsl-slider hue-slider" id="hsl-h-uhc_armures_fer" min="0" max="360" value="0" oninput="onHSLChange('uhc_armures_fer')">
+                            </div>
+                            <span class="hsl-slider-value" id="hsl-hv-uhc_armures_fer">0°</span>
+                        </div>
+                        <div class="hsl-slider-row">
+                            <span class="hsl-slider-label hsl-lbl-sat">SAT.</span>
+                            <div class="hsl-slider-track">
+                                <input type="range" class="hsl-slider sat-slider" id="hsl-s-uhc_armures_fer" min="0" max="100" value="50" oninput="onHSLChange('uhc_armures_fer')">
+                            </div>
+                            <span class="hsl-slider-value" id="hsl-sv-uhc_armures_fer">0%</span>
+                        </div>
+                        <div class="hsl-slider-row">
+                            <span class="hsl-slider-label hsl-lbl-lit">LUM.</span>
+                            <div class="hsl-slider-track">
+                                <input type="range" class="hsl-slider lit-slider" id="hsl-l-uhc_armures_fer" min="0" max="100" value="50" oninput="onHSLChange('uhc_armures_fer')">
+                            </div>
+                            <span class="hsl-slider-value" id="hsl-lv-uhc_armures_fer">50%</span>
+                        </div>
+                    </div>
+                </div>
+                <!-- Armure diamant (UHC) -->
+                <div class="hsl-item-card" id="hsl-card-uhc_armures_diamant">
+                    <div class="hsl-item-top">
+                        <div class="hsl-preview-box hsl-armor-box" id="hsl-preview-box-uhc_armures_diamant">
+                            <div class="hsl-armor-preview" id="hsl-armor-prev-uhc_armures_diamant" style="display:none;">
+                                <div class="armor-preview-box">
+                                    <svg class="ghost-silhouette" viewBox="0 0 16 32">
+                                        <rect x="4" y="0" width="8" height="8" fill="currentColor" opacity="0.15"></rect>
+                                        <rect x="4" y="8" width="8" height="12" fill="currentColor" opacity="0.15"></rect>
+                                        <rect x="0" y="8" width="4" height="12" fill="currentColor" opacity="0.15"></rect>
+                                        <rect x="12" y="8" width="4" height="12" fill="currentColor" opacity="0.15"></rect>
+                                        <rect x="4" y="20" width="8" height="12" fill="currentColor" opacity="0.15"></rect>
+                                    </svg>
+                                    <div class="armor-piece helmet"></div>
+                                    <div class="armor-piece body"></div>
+                                    <div class="armor-piece l-arm"></div>
+                                    <div class="armor-piece r-arm"></div>
+                                    <div class="armor-piece legs"></div>
+                                    <div class="armor-piece boots"></div>
+                                </div>
+                            </div>
+                            <span class="hsl-preview-placeholder" id="hsl-ph-uhc_armures_diamant">💎</span>
+                        </div>
+                        <div class="hsl-item-info">
+                            <span class="hsl-item-label">Armure diamant</span>
+                            <span class="hsl-item-status" id="hsl-status-uhc_armures_diamant">Aucune sélection</span>
+                        </div>
+                        <div class="hsl-color-swatch" id="hsl-swatch-uhc_armures_diamant" style="background:#888;"></div>
+                    </div>
+                    <div class="hsl-sliders">
+                        <div class="hsl-slider-row">
+                            <span class="hsl-slider-label hsl-lbl-hue">TEINTE</span>
+                            <div class="hsl-slider-track">
+                                <input type="range" class="hsl-slider hue-slider" id="hsl-h-uhc_armures_diamant" min="0" max="360" value="0" oninput="onHSLChange('uhc_armures_diamant')">
+                            </div>
+                            <span class="hsl-slider-value" id="hsl-hv-uhc_armures_diamant">0°</span>
+                        </div>
+                        <div class="hsl-slider-row">
+                            <span class="hsl-slider-label hsl-lbl-sat">SAT.</span>
+                            <div class="hsl-slider-track">
+                                <input type="range" class="hsl-slider sat-slider" id="hsl-s-uhc_armures_diamant" min="0" max="100" value="50" oninput="onHSLChange('uhc_armures_diamant')">
+                            </div>
+                            <span class="hsl-slider-value" id="hsl-sv-uhc_armures_diamant">0%</span>
+                        </div>
+                        <div class="hsl-slider-row">
+                            <span class="hsl-slider-label hsl-lbl-lit">LUM.</span>
+                            <div class="hsl-slider-track">
+                                <input type="range" class="hsl-slider lit-slider" id="hsl-l-uhc_armures_diamant" min="0" max="100" value="50" oninput="onHSLChange('uhc_armures_diamant')">
+                            </div>
+                            <span class="hsl-slider-value" id="hsl-lv-uhc_armures_diamant">50%</span>
+                        </div>
+                    </div>
+                </div>
+                <!-- Épée en bois (UHC) -->
+                <div class="hsl-item-card" id="hsl-card-epees_bois">
+                    <div class="hsl-item-top">
+                        <div class="hsl-preview-box">
+                            <img id="hsl-prev-epees_bois" src="" alt="" style="display:none;">
+                            <span class="hsl-preview-placeholder">⚔</span>
+                        </div>
+                        <div class="hsl-item-info">
+                            <span class="hsl-item-label">Épée en bois</span>
+                            <span class="hsl-item-status" id="hsl-status-epees_bois">Aucune sélection</span>
+                        </div>
+                        <div class="hsl-color-swatch" id="hsl-swatch-epees_bois" style="background:#888;"></div>
+                    </div>
+                    <div class="hsl-sliders">
+                        <div class="hsl-slider-row">
+                            <span class="hsl-slider-label hsl-lbl-hue">TEINTE</span>
+                            <div class="hsl-slider-track"><input type="range" class="hsl-slider hue-slider" id="hsl-h-epees_bois" min="0" max="360" value="0" oninput="onHSLChange('epees_bois')"></div>
+                            <span class="hsl-slider-value" id="hsl-hv-epees_bois">0°</span>
+                        </div>
+                        <div class="hsl-slider-row">
+                            <span class="hsl-slider-label hsl-lbl-sat">SAT.</span>
+                            <div class="hsl-slider-track"><input type="range" class="hsl-slider sat-slider" id="hsl-s-epees_bois" min="0" max="100" value="50" oninput="onHSLChange('epees_bois')"></div>
+                            <span class="hsl-slider-value" id="hsl-sv-epees_bois">0%</span>
+                        </div>
+                        <div class="hsl-slider-row">
+                            <span class="hsl-slider-label hsl-lbl-lit">LUM.</span>
+                            <div class="hsl-slider-track"><input type="range" class="hsl-slider lit-slider" id="hsl-l-epees_bois" min="0" max="100" value="50" oninput="onHSLChange('epees_bois')"></div>
+                            <span class="hsl-slider-value" id="hsl-lv-epees_bois">50%</span>
+                        </div>
+                    </div>
+                    <div class="hsl-presets">
+                        <span class="hsl-presets-label">PRESET</span>
+                        <button class="hsl-preset-btn hsl-preset-bois" onclick="applyHSLPreset('epees_bois', 25, 55, 42)">BOIS</button>
+                        <button class="hsl-preset-btn hsl-preset-pierre" onclick="applyHSLPreset('epees_bois', 210, 6, 50)">PIERRE</button>
+                        <button class="hsl-preset-btn hsl-preset-fer" onclick="applyHSLPreset('epees_bois', 0, 0, 65)">FER</button>
+                        <button class="hsl-preset-btn hsl-preset-diamant" onclick="applyHSLPreset('epees_bois', 188, 72, 52)">DIAMANT</button>
+                    </div>
+                </div>
+                <!-- Épée en pierre (UHC) -->
+                <div class="hsl-item-card" id="hsl-card-epees_pierre">
+                    <div class="hsl-item-top">
+                        <div class="hsl-preview-box">
+                            <img id="hsl-prev-epees_pierre" src="" alt="" style="display:none;">
+                            <span class="hsl-preview-placeholder">⚔</span>
+                        </div>
+                        <div class="hsl-item-info">
+                            <span class="hsl-item-label">Épée en pierre</span>
+                            <span class="hsl-item-status" id="hsl-status-epees_pierre">Aucune sélection</span>
+                        </div>
+                        <div class="hsl-color-swatch" id="hsl-swatch-epees_pierre" style="background:#888;"></div>
+                    </div>
+                    <div class="hsl-sliders">
+                        <div class="hsl-slider-row">
+                            <span class="hsl-slider-label hsl-lbl-hue">TEINTE</span>
+                            <div class="hsl-slider-track"><input type="range" class="hsl-slider hue-slider" id="hsl-h-epees_pierre" min="0" max="360" value="0" oninput="onHSLChange('epees_pierre')"></div>
+                            <span class="hsl-slider-value" id="hsl-hv-epees_pierre">0°</span>
+                        </div>
+                        <div class="hsl-slider-row">
+                            <span class="hsl-slider-label hsl-lbl-sat">SAT.</span>
+                            <div class="hsl-slider-track"><input type="range" class="hsl-slider sat-slider" id="hsl-s-epees_pierre" min="0" max="100" value="50" oninput="onHSLChange('epees_pierre')"></div>
+                            <span class="hsl-slider-value" id="hsl-sv-epees_pierre">0%</span>
+                        </div>
+                        <div class="hsl-slider-row">
+                            <span class="hsl-slider-label hsl-lbl-lit">LUM.</span>
+                            <div class="hsl-slider-track"><input type="range" class="hsl-slider lit-slider" id="hsl-l-epees_pierre" min="0" max="100" value="50" oninput="onHSLChange('epees_pierre')"></div>
+                            <span class="hsl-slider-value" id="hsl-lv-epees_pierre">50%</span>
+                        </div>
+                    </div>
+                    <div class="hsl-presets">
+                        <span class="hsl-presets-label">PRESET</span>
+                        <button class="hsl-preset-btn hsl-preset-bois" onclick="applyHSLPreset('epees_pierre', 25, 55, 42)">BOIS</button>
+                        <button class="hsl-preset-btn hsl-preset-pierre" onclick="applyHSLPreset('epees_pierre', 210, 6, 50)">PIERRE</button>
+                        <button class="hsl-preset-btn hsl-preset-fer" onclick="applyHSLPreset('epees_pierre', 0, 0, 65)">FER</button>
+                        <button class="hsl-preset-btn hsl-preset-diamant" onclick="applyHSLPreset('epees_pierre', 188, 72, 52)">DIAMANT</button>
+                    </div>
+                </div>
+                {% elif game_mode == 'bedwars' %}
+                <!-- Épée diamant (Bedwars) -->
+                <div class="hsl-item-card" id="hsl-card-epees_diamant">
+                    <div class="hsl-item-top">
+                        <div class="hsl-preview-box">
+                            <img id="hsl-prev-epees_diamant" src="" alt="" style="display:none;">
+                            <span class="hsl-preview-placeholder">⚔</span>
+                        </div>
+                        <div class="hsl-item-info">
+                            <span class="hsl-item-label">Épée diamant</span>
+                            <span class="hsl-item-status" id="hsl-status-epees_diamant">Aucune sélection</span>
+                        </div>
+                        <div class="hsl-color-swatch" id="hsl-swatch-epees_diamant" style="background:#888;"></div>
+                    </div>
+                    <div class="hsl-sliders">
+                        <div class="hsl-slider-row">
+                            <span class="hsl-slider-label hsl-lbl-hue">TEINTE</span>
+                            <div class="hsl-slider-track">
+                                <input type="range" class="hsl-slider hue-slider" id="hsl-h-epees_diamant" min="0" max="360" value="0" oninput="onHSLChange('epees_diamant')">
+                            </div>
+                            <span class="hsl-slider-value" id="hsl-hv-epees_diamant">0°</span>
+                        </div>
+                        <div class="hsl-slider-row">
+                            <span class="hsl-slider-label hsl-lbl-sat">SAT.</span>
+                            <div class="hsl-slider-track">
+                                <input type="range" class="hsl-slider sat-slider" id="hsl-s-epees_diamant" min="0" max="100" value="50" oninput="onHSLChange('epees_diamant')">
+                            </div>
+                            <span class="hsl-slider-value" id="hsl-sv-epees_diamant">0%</span>
+                        </div>
+                        <div class="hsl-slider-row">
+                            <span class="hsl-slider-label hsl-lbl-lit">LUM.</span>
+                            <div class="hsl-slider-track">
+                                <input type="range" class="hsl-slider lit-slider" id="hsl-l-epees_diamant" min="0" max="100" value="50" oninput="onHSLChange('epees_diamant')">
+                            </div>
+                            <span class="hsl-slider-value" id="hsl-lv-epees_diamant">50%</span>
+                        </div>
+                    </div>
+                    <div class="hsl-presets">
+                        <span class="hsl-presets-label">PRESET</span>
+                        <button class="hsl-preset-btn hsl-preset-bois" onclick="applyHSLPreset('epees_diamant', 25, 55, 42)">BOIS</button>
+                        <button class="hsl-preset-btn hsl-preset-pierre" onclick="applyHSLPreset('epees_diamant', 210, 6, 50)">PIERRE</button>
+                        <button class="hsl-preset-btn hsl-preset-fer" onclick="applyHSLPreset('epees_diamant', 0, 0, 65)">FER</button>
+                        <button class="hsl-preset-btn hsl-preset-diamant" onclick="applyHSLPreset('epees_diamant', 188, 72, 52)">DIAMANT</button>
+                    </div>
+                </div>
+                <!-- Épée en fer (Bedwars) -->
+                <div class="hsl-item-card" id="hsl-card-epees_fer">
+                    <div class="hsl-item-top">
+                        <div class="hsl-preview-box">
+                            <img id="hsl-prev-epees_fer" src="" alt="" style="display:none;">
+                            <span class="hsl-preview-placeholder">⚔</span>
+                        </div>
+                        <div class="hsl-item-info">
+                            <span class="hsl-item-label">Épée en fer</span>
+                            <span class="hsl-item-status" id="hsl-status-epees_fer">Aucune sélection</span>
+                        </div>
+                        <div class="hsl-color-swatch" id="hsl-swatch-epees_fer" style="background:#888;"></div>
+                    </div>
+                    <div class="hsl-sliders">
+                        <div class="hsl-slider-row">
+                            <span class="hsl-slider-label hsl-lbl-hue">TEINTE</span>
+                            <div class="hsl-slider-track">
+                                <input type="range" class="hsl-slider hue-slider" id="hsl-h-epees_fer" min="0" max="360" value="0" oninput="onHSLChange('epees_fer')">
+                            </div>
+                            <span class="hsl-slider-value" id="hsl-hv-epees_fer">0°</span>
+                        </div>
+                        <div class="hsl-slider-row">
+                            <span class="hsl-slider-label hsl-lbl-sat">SAT.</span>
+                            <div class="hsl-slider-track">
+                                <input type="range" class="hsl-slider sat-slider" id="hsl-s-epees_fer" min="0" max="100" value="50" oninput="onHSLChange('epees_fer')">
+                            </div>
+                            <span class="hsl-slider-value" id="hsl-sv-epees_fer">0%</span>
+                        </div>
+                        <div class="hsl-slider-row">
+                            <span class="hsl-slider-label hsl-lbl-lit">LUM.</span>
+                            <div class="hsl-slider-track">
+                                <input type="range" class="hsl-slider lit-slider" id="hsl-l-epees_fer" min="0" max="100" value="50" oninput="onHSLChange('epees_fer')">
+                            </div>
+                            <span class="hsl-slider-value" id="hsl-lv-epees_fer">50%</span>
+                        </div>
+                    </div>
+                    <div class="hsl-presets">
+                        <span class="hsl-presets-label">PRESET</span>
+                        <button class="hsl-preset-btn hsl-preset-bois" onclick="applyHSLPreset('epees_fer', 25, 55, 42)">BOIS</button>
+                        <button class="hsl-preset-btn hsl-preset-pierre" onclick="applyHSLPreset('epees_fer', 210, 6, 50)">PIERRE</button>
+                        <button class="hsl-preset-btn hsl-preset-fer" onclick="applyHSLPreset('epees_fer', 0, 0, 65)">FER</button>
+                        <button class="hsl-preset-btn hsl-preset-diamant" onclick="applyHSLPreset('epees_fer', 188, 72, 52)">DIAMANT</button>
+                    </div>
+                </div>
+                <!-- Épée en bois (Bedwars) -->
+                <div class="hsl-item-card" id="hsl-card-epees_bois">
+                    <div class="hsl-item-top">
+                        <div class="hsl-preview-box">
+                            <img id="hsl-prev-epees_bois" src="" alt="" style="display:none;">
+                            <span class="hsl-preview-placeholder">⚔</span>
+                        </div>
+                        <div class="hsl-item-info">
+                            <span class="hsl-item-label">Épée en bois</span>
+                            <span class="hsl-item-status" id="hsl-status-epees_bois">Aucune sélection</span>
+                        </div>
+                        <div class="hsl-color-swatch" id="hsl-swatch-epees_bois" style="background:#888;"></div>
+                    </div>
+                    <div class="hsl-sliders">
+                        <div class="hsl-slider-row">
+                            <span class="hsl-slider-label hsl-lbl-hue">TEINTE</span>
+                            <div class="hsl-slider-track">
+                                <input type="range" class="hsl-slider hue-slider" id="hsl-h-epees_bois" min="0" max="360" value="0" oninput="onHSLChange('epees_bois')">
+                            </div>
+                            <span class="hsl-slider-value" id="hsl-hv-epees_bois">0°</span>
+                        </div>
+                        <div class="hsl-slider-row">
+                            <span class="hsl-slider-label hsl-lbl-sat">SAT.</span>
+                            <div class="hsl-slider-track">
+                                <input type="range" class="hsl-slider sat-slider" id="hsl-s-epees_bois" min="0" max="100" value="50" oninput="onHSLChange('epees_bois')">
+                            </div>
+                            <span class="hsl-slider-value" id="hsl-sv-epees_bois">0%</span>
+                        </div>
+                        <div class="hsl-slider-row">
+                            <span class="hsl-slider-label hsl-lbl-lit">LUM.</span>
+                            <div class="hsl-slider-track">
+                                <input type="range" class="hsl-slider lit-slider" id="hsl-l-epees_bois" min="0" max="100" value="50" oninput="onHSLChange('epees_bois')">
+                            </div>
+                            <span class="hsl-slider-value" id="hsl-lv-epees_bois">50%</span>
+                        </div>
+                    </div>
+                    <div class="hsl-presets">
+                        <span class="hsl-presets-label">PRESET</span>
+                        <button class="hsl-preset-btn hsl-preset-bois" onclick="applyHSLPreset('epees_bois', 25, 55, 42)">BOIS</button>
+                        <button class="hsl-preset-btn hsl-preset-pierre" onclick="applyHSLPreset('epees_bois', 210, 6, 50)">PIERRE</button>
+                        <button class="hsl-preset-btn hsl-preset-fer" onclick="applyHSLPreset('epees_bois', 0, 0, 65)">FER</button>
+                        <button class="hsl-preset-btn hsl-preset-diamant" onclick="applyHSLPreset('epees_bois', 188, 72, 52)">DIAMANT</button>
+                    </div>
+                </div>
+                <!-- Épée en pierre (Bedwars) -->
+                <div class="hsl-item-card" id="hsl-card-epees_pierre">
+                    <div class="hsl-item-top">
+                        <div class="hsl-preview-box">
+                            <img id="hsl-prev-epees_pierre" src="" alt="" style="display:none;">
+                            <span class="hsl-preview-placeholder">⚔</span>
+                        </div>
+                        <div class="hsl-item-info">
+                            <span class="hsl-item-label">Épée en pierre</span>
+                            <span class="hsl-item-status" id="hsl-status-epees_pierre">Aucune sélection</span>
+                        </div>
+                        <div class="hsl-color-swatch" id="hsl-swatch-epees_pierre" style="background:#888;"></div>
+                    </div>
+                    <div class="hsl-sliders">
+                        <div class="hsl-slider-row">
+                            <span class="hsl-slider-label hsl-lbl-hue">TEINTE</span>
+                            <div class="hsl-slider-track">
+                                <input type="range" class="hsl-slider hue-slider" id="hsl-h-epees_pierre" min="0" max="360" value="0" oninput="onHSLChange('epees_pierre')">
+                            </div>
+                            <span class="hsl-slider-value" id="hsl-hv-epees_pierre">0°</span>
+                        </div>
+                        <div class="hsl-slider-row">
+                            <span class="hsl-slider-label hsl-lbl-sat">SAT.</span>
+                            <div class="hsl-slider-track">
+                                <input type="range" class="hsl-slider sat-slider" id="hsl-s-epees_pierre" min="0" max="100" value="50" oninput="onHSLChange('epees_pierre')">
+                            </div>
+                            <span class="hsl-slider-value" id="hsl-sv-epees_pierre">0%</span>
+                        </div>
+                        <div class="hsl-slider-row">
+                            <span class="hsl-slider-label hsl-lbl-lit">LUM.</span>
+                            <div class="hsl-slider-track">
+                                <input type="range" class="hsl-slider lit-slider" id="hsl-l-epees_pierre" min="0" max="100" value="50" oninput="onHSLChange('epees_pierre')">
+                            </div>
+                            <span class="hsl-slider-value" id="hsl-lv-epees_pierre">50%</span>
+                        </div>
+                    </div>
+                    <div class="hsl-presets">
+                        <span class="hsl-presets-label">PRESET</span>
+                        <button class="hsl-preset-btn hsl-preset-bois" onclick="applyHSLPreset('epees_pierre', 25, 55, 42)">BOIS</button>
+                        <button class="hsl-preset-btn hsl-preset-pierre" onclick="applyHSLPreset('epees_pierre', 210, 6, 50)">PIERRE</button>
+                        <button class="hsl-preset-btn hsl-preset-fer" onclick="applyHSLPreset('epees_pierre', 0, 0, 65)">FER</button>
+                        <button class="hsl-preset-btn hsl-preset-diamant" onclick="applyHSLPreset('epees_pierre', 188, 72, 52)">DIAMANT</button>
+                    </div>
+                </div>
+                <!-- Pomme en or (Bedwars) -->
+                <div class="hsl-item-card" id="hsl-card-pommes_or">
+                    <div class="hsl-item-top">
+                        <div class="hsl-preview-box">
+                            <img id="hsl-prev-pommes_or" src="" alt="" style="display:none;">
+                            <span class="hsl-preview-placeholder">🌟</span>
+                        </div>
+                        <div class="hsl-item-info">
+                            <span class="hsl-item-label">Pomme en or</span>
+                            <span class="hsl-item-status" id="hsl-status-pommes_or">Aucune sélection</span>
+                        </div>
+                        <div class="hsl-color-swatch" id="hsl-swatch-pommes_or" style="background:#888;"></div>
+                    </div>
+                    <div class="hsl-sliders">
+                        <div class="hsl-slider-row">
+                            <span class="hsl-slider-label hsl-lbl-hue">TEINTE</span>
+                            <div class="hsl-slider-track">
+                                <input type="range" class="hsl-slider hue-slider" id="hsl-h-pommes_or" min="0" max="360" value="0" oninput="onHSLChange('pommes_or')">
+                            </div>
+                            <span class="hsl-slider-value" id="hsl-hv-pommes_or">0°</span>
+                        </div>
+                        <div class="hsl-slider-row">
+                            <span class="hsl-slider-label hsl-lbl-sat">SAT.</span>
+                            <div class="hsl-slider-track">
+                                <input type="range" class="hsl-slider sat-slider" id="hsl-s-pommes_or" min="0" max="100" value="50" oninput="onHSLChange('pommes_or')">
+                            </div>
+                            <span class="hsl-slider-value" id="hsl-sv-pommes_or">0%</span>
+                        </div>
+                        <div class="hsl-slider-row">
+                            <span class="hsl-slider-label hsl-lbl-lit">LUM.</span>
+                            <div class="hsl-slider-track">
+                                <input type="range" class="hsl-slider lit-slider" id="hsl-l-pommes_or" min="0" max="100" value="50" oninput="onHSLChange('pommes_or')">
+                            </div>
+                            <span class="hsl-slider-value" id="hsl-lv-pommes_or">50%</span>
+                        </div>
+                    </div>
+                </div>
+                <!-- Armure en fer (Bedwars) -->
+                <div class="hsl-item-card" id="hsl-card-armures_fer">
+                    <div class="hsl-item-top">
+                        <div class="hsl-preview-box hsl-armor-box" id="hsl-preview-box-armures_fer">
+                            <div class="hsl-armor-preview" id="hsl-armor-prev-armures_fer" style="display:none;">
+                                <div class="armor-preview-box">
+                                    <svg class="ghost-silhouette" viewBox="0 0 16 32">
+                                        <rect x="4" y="0" width="8" height="8" fill="currentColor" opacity="0.15"></rect>
+                                        <rect x="4" y="8" width="8" height="12" fill="currentColor" opacity="0.15"></rect>
+                                        <rect x="0" y="8" width="4" height="12" fill="currentColor" opacity="0.15"></rect>
+                                        <rect x="12" y="8" width="4" height="12" fill="currentColor" opacity="0.15"></rect>
+                                        <rect x="4" y="20" width="8" height="12" fill="currentColor" opacity="0.15"></rect>
+                                    </svg>
+                                    <div class="armor-piece helmet"></div>
+                                    <div class="armor-piece body"></div>
+                                    <div class="armor-piece l-arm"></div>
+                                    <div class="armor-piece r-arm"></div>
+                                    <div class="armor-piece legs"></div>
+                                    <div class="armor-piece boots"></div>
+                                </div>
+                            </div>
+                            <span class="hsl-preview-placeholder" id="hsl-ph-armures_fer">🛡</span>
+                        </div>
+                        <div class="hsl-item-info">
+                            <span class="hsl-item-label">Armure en fer</span>
+                            <span class="hsl-item-status" id="hsl-status-armures_fer">Aucune sélection</span>
+                        </div>
+                        <div class="hsl-color-swatch" id="hsl-swatch-armures_fer" style="background:#888;"></div>
+                    </div>
+                    <div class="hsl-sliders">
+                        <div class="hsl-slider-row">
+                            <span class="hsl-slider-label hsl-lbl-hue">TEINTE</span>
+                            <div class="hsl-slider-track">
+                                <input type="range" class="hsl-slider hue-slider" id="hsl-h-armures_fer" min="0" max="360" value="0" oninput="onHSLChange('armures_fer')">
+                            </div>
+                            <span class="hsl-slider-value" id="hsl-hv-armures_fer">0°</span>
+                        </div>
+                        <div class="hsl-slider-row">
+                            <span class="hsl-slider-label hsl-lbl-sat">SAT.</span>
+                            <div class="hsl-slider-track">
+                                <input type="range" class="hsl-slider sat-slider" id="hsl-s-armures_fer" min="0" max="100" value="50" oninput="onHSLChange('armures_fer')">
+                            </div>
+                            <span class="hsl-slider-value" id="hsl-sv-armures_fer">0%</span>
+                        </div>
+                        <div class="hsl-slider-row">
+                            <span class="hsl-slider-label hsl-lbl-lit">LUM.</span>
+                            <div class="hsl-slider-track">
+                                <input type="range" class="hsl-slider lit-slider" id="hsl-l-armures_fer" min="0" max="100" value="50" oninput="onHSLChange('armures_fer')">
+                            </div>
+                            <span class="hsl-slider-value" id="hsl-lv-armures_fer">50%</span>
+                        </div>
+                    </div>
+                </div>
+                <!-- Armure en diamant (Bedwars) -->
+                <div class="hsl-item-card" id="hsl-card-armures_diamant">
+                    <div class="hsl-item-top">
+                        <div class="hsl-preview-box hsl-armor-box" id="hsl-preview-box-armures_diamant">
+                            <div class="hsl-armor-preview" id="hsl-armor-prev-armures_diamant" style="display:none;">
+                                <div class="armor-preview-box">
+                                    <svg class="ghost-silhouette" viewBox="0 0 16 32">
+                                        <rect x="4" y="0" width="8" height="8" fill="currentColor" opacity="0.15"></rect>
+                                        <rect x="4" y="8" width="8" height="12" fill="currentColor" opacity="0.15"></rect>
+                                        <rect x="0" y="8" width="4" height="12" fill="currentColor" opacity="0.15"></rect>
+                                        <rect x="12" y="8" width="4" height="12" fill="currentColor" opacity="0.15"></rect>
+                                        <rect x="4" y="20" width="8" height="12" fill="currentColor" opacity="0.15"></rect>
+                                    </svg>
+                                    <div class="armor-piece helmet"></div>
+                                    <div class="armor-piece body"></div>
+                                    <div class="armor-piece l-arm"></div>
+                                    <div class="armor-piece r-arm"></div>
+                                    <div class="armor-piece legs"></div>
+                                    <div class="armor-piece boots"></div>
+                                </div>
+                            </div>
+                            <span class="hsl-preview-placeholder" id="hsl-ph-armures_diamant">💎</span>
+                        </div>
+                        <div class="hsl-item-info">
+                            <span class="hsl-item-label">Armure diamant</span>
+                            <span class="hsl-item-status" id="hsl-status-armures_diamant">Aucune sélection</span>
+                        </div>
+                        <div class="hsl-color-swatch" id="hsl-swatch-armures_diamant" style="background:#888;"></div>
+                    </div>
+                    <div class="hsl-sliders">
+                        <div class="hsl-slider-row">
+                            <span class="hsl-slider-label hsl-lbl-hue">TEINTE</span>
+                            <div class="hsl-slider-track">
+                                <input type="range" class="hsl-slider hue-slider" id="hsl-h-armures_diamant" min="0" max="360" value="0" oninput="onHSLChange('armures_diamant')">
+                            </div>
+                            <span class="hsl-slider-value" id="hsl-hv-armures_diamant">0°</span>
+                        </div>
+                        <div class="hsl-slider-row">
+                            <span class="hsl-slider-label hsl-lbl-sat">SAT.</span>
+                            <div class="hsl-slider-track">
+                                <input type="range" class="hsl-slider sat-slider" id="hsl-s-armures_diamant" min="0" max="100" value="50" oninput="onHSLChange('armures_diamant')">
+                            </div>
+                            <span class="hsl-slider-value" id="hsl-sv-armures_diamant">0%</span>
+                        </div>
+                        <div class="hsl-slider-row">
+                            <span class="hsl-slider-label hsl-lbl-lit">LUM.</span>
+                            <div class="hsl-slider-track">
+                                <input type="range" class="hsl-slider lit-slider" id="hsl-l-armures_diamant" min="0" max="100" value="50" oninput="onHSLChange('armures_diamant')">
+                            </div>
+                            <span class="hsl-slider-value" id="hsl-lv-armures_diamant">50%</span>
+                        </div>
+                    </div>
+                </div>
+                {% elif game_mode in ['rush', 'tower'] %}
+                <!-- Épées (Rush/Tower) — 4 types individuels -->
+                <div class="hsl-item-card" id="hsl-card-epees_diamant">
+                    <div class="hsl-item-top">
+                        <div class="hsl-preview-box"><img id="hsl-prev-epees_diamant" src="" alt="" style="display:none;"><span class="hsl-preview-placeholder">⚔</span></div>
+                        <div class="hsl-item-info"><span class="hsl-item-label">Épée diamant</span><span class="hsl-item-status" id="hsl-status-epees_diamant">Aucune sélection</span></div>
+                        <div class="hsl-color-swatch" id="hsl-swatch-epees_diamant" style="background:#888;"></div>
+                    </div>
+                    <div class="hsl-sliders">
+                        <div class="hsl-slider-row"><span class="hsl-slider-label hsl-lbl-hue">TEINTE</span><div class="hsl-slider-track"><input type="range" class="hsl-slider hue-slider" id="hsl-h-epees_diamant" min="0" max="360" value="0" oninput="onHSLChange('epees_diamant')"></div><span class="hsl-slider-value" id="hsl-hv-epees_diamant">0°</span></div>
+                        <div class="hsl-slider-row"><span class="hsl-slider-label hsl-lbl-sat">SAT.</span><div class="hsl-slider-track"><input type="range" class="hsl-slider sat-slider" id="hsl-s-epees_diamant" min="0" max="100" value="50" oninput="onHSLChange('epees_diamant')"></div><span class="hsl-slider-value" id="hsl-sv-epees_diamant">0%</span></div>
+                        <div class="hsl-slider-row"><span class="hsl-slider-label hsl-lbl-lit">LUM.</span><div class="hsl-slider-track"><input type="range" class="hsl-slider lit-slider" id="hsl-l-epees_diamant" min="0" max="100" value="50" oninput="onHSLChange('epees_diamant')"></div><span class="hsl-slider-value" id="hsl-lv-epees_diamant">50%</span></div>
+                    </div>
+                    <div class="hsl-presets"><span class="hsl-presets-label">PRESET</span><button class="hsl-preset-btn hsl-preset-bois" onclick="applyHSLPreset('epees_diamant',25,55,42)">BOIS</button><button class="hsl-preset-btn hsl-preset-pierre" onclick="applyHSLPreset('epees_diamant',210,6,50)">PIERRE</button><button class="hsl-preset-btn hsl-preset-fer" onclick="applyHSLPreset('epees_diamant',0,0,65)">FER</button><button class="hsl-preset-btn hsl-preset-diamant" onclick="applyHSLPreset('epees_diamant',188,72,52)">DIAMANT</button></div>
+                </div>
+                <div class="hsl-item-card" id="hsl-card-epees_fer">
+                    <div class="hsl-item-top">
+                        <div class="hsl-preview-box"><img id="hsl-prev-epees_fer" src="" alt="" style="display:none;"><span class="hsl-preview-placeholder">⚔</span></div>
+                        <div class="hsl-item-info"><span class="hsl-item-label">Épée en fer</span><span class="hsl-item-status" id="hsl-status-epees_fer">Aucune sélection</span></div>
+                        <div class="hsl-color-swatch" id="hsl-swatch-epees_fer" style="background:#888;"></div>
+                    </div>
+                    <div class="hsl-sliders">
+                        <div class="hsl-slider-row"><span class="hsl-slider-label hsl-lbl-hue">TEINTE</span><div class="hsl-slider-track"><input type="range" class="hsl-slider hue-slider" id="hsl-h-epees_fer" min="0" max="360" value="0" oninput="onHSLChange('epees_fer')"></div><span class="hsl-slider-value" id="hsl-hv-epees_fer">0°</span></div>
+                        <div class="hsl-slider-row"><span class="hsl-slider-label hsl-lbl-sat">SAT.</span><div class="hsl-slider-track"><input type="range" class="hsl-slider sat-slider" id="hsl-s-epees_fer" min="0" max="100" value="50" oninput="onHSLChange('epees_fer')"></div><span class="hsl-slider-value" id="hsl-sv-epees_fer">0%</span></div>
+                        <div class="hsl-slider-row"><span class="hsl-slider-label hsl-lbl-lit">LUM.</span><div class="hsl-slider-track"><input type="range" class="hsl-slider lit-slider" id="hsl-l-epees_fer" min="0" max="100" value="50" oninput="onHSLChange('epees_fer')"></div><span class="hsl-slider-value" id="hsl-lv-epees_fer">50%</span></div>
+                    </div>
+                    <div class="hsl-presets"><span class="hsl-presets-label">PRESET</span><button class="hsl-preset-btn hsl-preset-bois" onclick="applyHSLPreset('epees_fer',25,55,42)">BOIS</button><button class="hsl-preset-btn hsl-preset-pierre" onclick="applyHSLPreset('epees_fer',210,6,50)">PIERRE</button><button class="hsl-preset-btn hsl-preset-fer" onclick="applyHSLPreset('epees_fer',0,0,65)">FER</button><button class="hsl-preset-btn hsl-preset-diamant" onclick="applyHSLPreset('epees_fer',188,72,52)">DIAMANT</button></div>
+                </div>
+                <div class="hsl-item-card" id="hsl-card-epees_bois">
+                    <div class="hsl-item-top">
+                        <div class="hsl-preview-box"><img id="hsl-prev-epees_bois" src="" alt="" style="display:none;"><span class="hsl-preview-placeholder">⚔</span></div>
+                        <div class="hsl-item-info"><span class="hsl-item-label">Épée en bois</span><span class="hsl-item-status" id="hsl-status-epees_bois">Aucune sélection</span></div>
+                        <div class="hsl-color-swatch" id="hsl-swatch-epees_bois" style="background:#888;"></div>
+                    </div>
+                    <div class="hsl-sliders">
+                        <div class="hsl-slider-row"><span class="hsl-slider-label hsl-lbl-hue">TEINTE</span><div class="hsl-slider-track"><input type="range" class="hsl-slider hue-slider" id="hsl-h-epees_bois" min="0" max="360" value="0" oninput="onHSLChange('epees_bois')"></div><span class="hsl-slider-value" id="hsl-hv-epees_bois">0°</span></div>
+                        <div class="hsl-slider-row"><span class="hsl-slider-label hsl-lbl-sat">SAT.</span><div class="hsl-slider-track"><input type="range" class="hsl-slider sat-slider" id="hsl-s-epees_bois" min="0" max="100" value="50" oninput="onHSLChange('epees_bois')"></div><span class="hsl-slider-value" id="hsl-sv-epees_bois">0%</span></div>
+                        <div class="hsl-slider-row"><span class="hsl-slider-label hsl-lbl-lit">LUM.</span><div class="hsl-slider-track"><input type="range" class="hsl-slider lit-slider" id="hsl-l-epees_bois" min="0" max="100" value="50" oninput="onHSLChange('epees_bois')"></div><span class="hsl-slider-value" id="hsl-lv-epees_bois">50%</span></div>
+                    </div>
+                    <div class="hsl-presets"><span class="hsl-presets-label">PRESET</span><button class="hsl-preset-btn hsl-preset-bois" onclick="applyHSLPreset('epees_bois',25,55,42)">BOIS</button><button class="hsl-preset-btn hsl-preset-pierre" onclick="applyHSLPreset('epees_bois',210,6,50)">PIERRE</button><button class="hsl-preset-btn hsl-preset-fer" onclick="applyHSLPreset('epees_bois',0,0,65)">FER</button><button class="hsl-preset-btn hsl-preset-diamant" onclick="applyHSLPreset('epees_bois',188,72,52)">DIAMANT</button></div>
+                </div>
+                <div class="hsl-item-card" id="hsl-card-epees_pierre">
+                    <div class="hsl-item-top">
+                        <div class="hsl-preview-box"><img id="hsl-prev-epees_pierre" src="" alt="" style="display:none;"><span class="hsl-preview-placeholder">⚔</span></div>
+                        <div class="hsl-item-info"><span class="hsl-item-label">Épée en pierre</span><span class="hsl-item-status" id="hsl-status-epees_pierre">Aucune sélection</span></div>
+                        <div class="hsl-color-swatch" id="hsl-swatch-epees_pierre" style="background:#888;"></div>
+                    </div>
+                    <div class="hsl-sliders">
+                        <div class="hsl-slider-row"><span class="hsl-slider-label hsl-lbl-hue">TEINTE</span><div class="hsl-slider-track"><input type="range" class="hsl-slider hue-slider" id="hsl-h-epees_pierre" min="0" max="360" value="0" oninput="onHSLChange('epees_pierre')"></div><span class="hsl-slider-value" id="hsl-hv-epees_pierre">0°</span></div>
+                        <div class="hsl-slider-row"><span class="hsl-slider-label hsl-lbl-sat">SAT.</span><div class="hsl-slider-track"><input type="range" class="hsl-slider sat-slider" id="hsl-s-epees_pierre" min="0" max="100" value="50" oninput="onHSLChange('epees_pierre')"></div><span class="hsl-slider-value" id="hsl-sv-epees_pierre">0%</span></div>
+                        <div class="hsl-slider-row"><span class="hsl-slider-label hsl-lbl-lit">LUM.</span><div class="hsl-slider-track"><input type="range" class="hsl-slider lit-slider" id="hsl-l-epees_pierre" min="0" max="100" value="50" oninput="onHSLChange('epees_pierre')"></div><span class="hsl-slider-value" id="hsl-lv-epees_pierre">50%</span></div>
+                    </div>
+                    <div class="hsl-presets"><span class="hsl-presets-label">PRESET</span><button class="hsl-preset-btn hsl-preset-bois" onclick="applyHSLPreset('epees_pierre',25,55,42)">BOIS</button><button class="hsl-preset-btn hsl-preset-pierre" onclick="applyHSLPreset('epees_pierre',210,6,50)">PIERRE</button><button class="hsl-preset-btn hsl-preset-fer" onclick="applyHSLPreset('epees_pierre',0,0,65)">FER</button><button class="hsl-preset-btn hsl-preset-diamant" onclick="applyHSLPreset('epees_pierre',188,72,52)">DIAMANT</button></div>
+                </div>
+
+                <!-- Pioches -->
+                <div class="hsl-item-card" id="hsl-card-pioches">
+                    <div class="hsl-item-top">
+                        <div class="hsl-preview-box">
+                            <img id="hsl-prev-pioches" src="" alt="" style="display:none;">
+                            <span class="hsl-preview-placeholder">⛏</span>
+                        </div>
+                        <div class="hsl-item-info">
+                            <span class="hsl-item-label">Pioche</span>
+                            <span class="hsl-item-status" id="hsl-status-pioches">Aucune sélection</span>
+                        </div>
+                        <div class="hsl-color-swatch" id="hsl-swatch-pioches" style="background:#888;"></div>
+                    </div>
+                    <div class="hsl-sliders">
+                        <div class="hsl-slider-row">
+                            <span class="hsl-slider-label hsl-lbl-hue">TEINTE</span>
+                            <div class="hsl-slider-track">
+                                <input type="range" class="hsl-slider hue-slider" id="hsl-h-pioches" min="0" max="360"
+                                    value="0" oninput="onHSLChange('pioches')">
+                            </div>
+                            <span class="hsl-slider-value" id="hsl-hv-pioches">0°</span>
+                        </div>
+                        <div class="hsl-slider-row">
+                            <span class="hsl-slider-label hsl-lbl-sat">SAT.</span>
+                            <div class="hsl-slider-track">
+                                <input type="range" class="hsl-slider sat-slider" id="hsl-s-pioches" min="0" max="100"
+                                    value="50" oninput="onHSLChange('pioches')">
+                            </div>
+                            <span class="hsl-slider-value" id="hsl-sv-pioches">0%</span>
+                        </div>
+                        <div class="hsl-slider-row">
+                            <span class="hsl-slider-label hsl-lbl-lit">LUM.</span>
+                            <div class="hsl-slider-track">
+                                <input type="range" class="hsl-slider lit-slider" id="hsl-l-pioches" min="0" max="100"
+                                    value="50" oninput="onHSLChange('pioches')">
+                            </div>
+                            <span class="hsl-slider-value" id="hsl-lv-pioches">50%</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Pomme en or -->
+                <div class="hsl-item-card" id="hsl-card-pommes_or">
+                    <div class="hsl-item-top">
+                        <div class="hsl-preview-box">
+                            <img id="hsl-prev-pommes_or" src="" alt="" style="display:none;">
+                            <span class="hsl-preview-placeholder">🌟</span>
+                        </div>
+                        <div class="hsl-item-info">
+                            <span class="hsl-item-label">Pomme en or</span>
+                            <span class="hsl-item-status" id="hsl-status-pommes_or">Aucune sélection</span>
+                        </div>
+                        <div class="hsl-color-swatch" id="hsl-swatch-pommes_or" style="background:#888;"></div>
+                    </div>
+                    <div class="hsl-sliders">
+                        <div class="hsl-slider-row">
+                            <span class="hsl-slider-label hsl-lbl-hue">TEINTE</span>
+                            <div class="hsl-slider-track">
+                                <input type="range" class="hsl-slider hue-slider" id="hsl-h-pommes_or" min="0" max="360"
+                                    value="0" oninput="onHSLChange('pommes_or')">
+                            </div>
+                            <span class="hsl-slider-value" id="hsl-hv-pommes_or">0°</span>
+                        </div>
+                        <div class="hsl-slider-row">
+                            <span class="hsl-slider-label hsl-lbl-sat">SAT.</span>
+                            <div class="hsl-slider-track">
+                                <input type="range" class="hsl-slider sat-slider" id="hsl-s-pommes_or" min="0" max="100"
+                                    value="50" oninput="onHSLChange('pommes_or')">
+                            </div>
+                            <span class="hsl-slider-value" id="hsl-sv-pommes_or">0%</span>
+                        </div>
+                        <div class="hsl-slider-row">
+                            <span class="hsl-slider-label hsl-lbl-lit">LUM.</span>
+                            <div class="hsl-slider-track">
+                                <input type="range" class="hsl-slider lit-slider" id="hsl-l-pommes_or" min="0" max="100"
+                                    value="50" oninput="onHSLChange('pommes_or')">
+                            </div>
+                            <span class="hsl-slider-value" id="hsl-lv-pommes_or">50%</span>
+                        </div>
+                    </div>
+                </div>
+                {% elif game_mode == 'all' %}
+                <!-- ═══ ALL MODE : ÉPÉES (4 types) ═══ -->
+                <div class="hsl-item-card" id="hsl-card-epees_diamant">
+                    <div class="hsl-item-top">
+                        <div class="hsl-preview-box">
+                            <img id="hsl-prev-epees_diamant" src="" alt="" style="display:none;">
+                            <span class="hsl-preview-placeholder">⚔</span>
+                        </div>
+                        <div class="hsl-item-info">
+                            <span class="hsl-item-label">Épée diamant</span>
+                            <span class="hsl-item-status" id="hsl-status-epees_diamant">Aucune sélection</span>
+                        </div>
+                        <div class="hsl-color-swatch" id="hsl-swatch-epees_diamant" style="background:#888;"></div>
+                    </div>
+                    <div class="hsl-sliders">
+                        <div class="hsl-slider-row">
+                            <span class="hsl-slider-label hsl-lbl-hue">TEINTE</span>
+                            <div class="hsl-slider-track"><input type="range" class="hsl-slider hue-slider" id="hsl-h-epees_diamant" min="0" max="360" value="0" oninput="onHSLChange('epees_diamant')"></div>
+                            <span class="hsl-slider-value" id="hsl-hv-epees_diamant">0°</span>
+                        </div>
+                        <div class="hsl-slider-row">
+                            <span class="hsl-slider-label hsl-lbl-sat">SAT.</span>
+                            <div class="hsl-slider-track"><input type="range" class="hsl-slider sat-slider" id="hsl-s-epees_diamant" min="0" max="100" value="50" oninput="onHSLChange('epees_diamant')"></div>
+                            <span class="hsl-slider-value" id="hsl-sv-epees_diamant">0%</span>
+                        </div>
+                        <div class="hsl-slider-row">
+                            <span class="hsl-slider-label hsl-lbl-lit">LUM.</span>
+                            <div class="hsl-slider-track"><input type="range" class="hsl-slider lit-slider" id="hsl-l-epees_diamant" min="0" max="100" value="50" oninput="onHSLChange('epees_diamant')"></div>
+                            <span class="hsl-slider-value" id="hsl-lv-epees_diamant">50%</span>
+                        </div>
+                    </div>
+                    <div class="hsl-presets">
+                        <span class="hsl-presets-label">PRESET</span>
+                        <button class="hsl-preset-btn hsl-preset-bois" onclick="applyHSLPreset('epees_diamant', 25, 55, 42)">BOIS</button>
+                        <button class="hsl-preset-btn hsl-preset-pierre" onclick="applyHSLPreset('epees_diamant', 210, 6, 50)">PIERRE</button>
+                        <button class="hsl-preset-btn hsl-preset-fer" onclick="applyHSLPreset('epees_diamant', 0, 0, 65)">FER</button>
+                        <button class="hsl-preset-btn hsl-preset-diamant" onclick="applyHSLPreset('epees_diamant', 188, 72, 52)">DIAMANT</button>
+                    </div>
+                </div>
+                <div class="hsl-item-card" id="hsl-card-epees_fer">
+                    <div class="hsl-item-top">
+                        <div class="hsl-preview-box">
+                            <img id="hsl-prev-epees_fer" src="" alt="" style="display:none;">
+                            <span class="hsl-preview-placeholder">⚔</span>
+                        </div>
+                        <div class="hsl-item-info">
+                            <span class="hsl-item-label">Épée en fer</span>
+                            <span class="hsl-item-status" id="hsl-status-epees_fer">Aucune sélection</span>
+                        </div>
+                        <div class="hsl-color-swatch" id="hsl-swatch-epees_fer" style="background:#888;"></div>
+                    </div>
+                    <div class="hsl-sliders">
+                        <div class="hsl-slider-row">
+                            <span class="hsl-slider-label hsl-lbl-hue">TEINTE</span>
+                            <div class="hsl-slider-track"><input type="range" class="hsl-slider hue-slider" id="hsl-h-epees_fer" min="0" max="360" value="0" oninput="onHSLChange('epees_fer')"></div>
+                            <span class="hsl-slider-value" id="hsl-hv-epees_fer">0°</span>
+                        </div>
+                        <div class="hsl-slider-row">
+                            <span class="hsl-slider-label hsl-lbl-sat">SAT.</span>
+                            <div class="hsl-slider-track"><input type="range" class="hsl-slider sat-slider" id="hsl-s-epees_fer" min="0" max="100" value="50" oninput="onHSLChange('epees_fer')"></div>
+                            <span class="hsl-slider-value" id="hsl-sv-epees_fer">0%</span>
+                        </div>
+                        <div class="hsl-slider-row">
+                            <span class="hsl-slider-label hsl-lbl-lit">LUM.</span>
+                            <div class="hsl-slider-track"><input type="range" class="hsl-slider lit-slider" id="hsl-l-epees_fer" min="0" max="100" value="50" oninput="onHSLChange('epees_fer')"></div>
+                            <span class="hsl-slider-value" id="hsl-lv-epees_fer">50%</span>
+                        </div>
+                    </div>
+                    <div class="hsl-presets">
+                        <span class="hsl-presets-label">PRESET</span>
+                        <button class="hsl-preset-btn hsl-preset-bois" onclick="applyHSLPreset('epees_fer', 25, 55, 42)">BOIS</button>
+                        <button class="hsl-preset-btn hsl-preset-pierre" onclick="applyHSLPreset('epees_fer', 210, 6, 50)">PIERRE</button>
+                        <button class="hsl-preset-btn hsl-preset-fer" onclick="applyHSLPreset('epees_fer', 0, 0, 65)">FER</button>
+                        <button class="hsl-preset-btn hsl-preset-diamant" onclick="applyHSLPreset('epees_fer', 188, 72, 52)">DIAMANT</button>
+                    </div>
+                </div>
+                <div class="hsl-item-card" id="hsl-card-epees_bois">
+                    <div class="hsl-item-top">
+                        <div class="hsl-preview-box">
+                            <img id="hsl-prev-epees_bois" src="" alt="" style="display:none;">
+                            <span class="hsl-preview-placeholder">⚔</span>
+                        </div>
+                        <div class="hsl-item-info">
+                            <span class="hsl-item-label">Épée en bois</span>
+                            <span class="hsl-item-status" id="hsl-status-epees_bois">Aucune sélection</span>
+                        </div>
+                        <div class="hsl-color-swatch" id="hsl-swatch-epees_bois" style="background:#888;"></div>
+                    </div>
+                    <div class="hsl-sliders">
+                        <div class="hsl-slider-row">
+                            <span class="hsl-slider-label hsl-lbl-hue">TEINTE</span>
+                            <div class="hsl-slider-track"><input type="range" class="hsl-slider hue-slider" id="hsl-h-epees_bois" min="0" max="360" value="0" oninput="onHSLChange('epees_bois')"></div>
+                            <span class="hsl-slider-value" id="hsl-hv-epees_bois">0°</span>
+                        </div>
+                        <div class="hsl-slider-row">
+                            <span class="hsl-slider-label hsl-lbl-sat">SAT.</span>
+                            <div class="hsl-slider-track"><input type="range" class="hsl-slider sat-slider" id="hsl-s-epees_bois" min="0" max="100" value="50" oninput="onHSLChange('epees_bois')"></div>
+                            <span class="hsl-slider-value" id="hsl-sv-epees_bois">0%</span>
+                        </div>
+                        <div class="hsl-slider-row">
+                            <span class="hsl-slider-label hsl-lbl-lit">LUM.</span>
+                            <div class="hsl-slider-track"><input type="range" class="hsl-slider lit-slider" id="hsl-l-epees_bois" min="0" max="100" value="50" oninput="onHSLChange('epees_bois')"></div>
+                            <span class="hsl-slider-value" id="hsl-lv-epees_bois">50%</span>
+                        </div>
+                    </div>
+                    <div class="hsl-presets">
+                        <span class="hsl-presets-label">PRESET</span>
+                        <button class="hsl-preset-btn hsl-preset-bois" onclick="applyHSLPreset('epees_bois', 25, 55, 42)">BOIS</button>
+                        <button class="hsl-preset-btn hsl-preset-pierre" onclick="applyHSLPreset('epees_bois', 210, 6, 50)">PIERRE</button>
+                        <button class="hsl-preset-btn hsl-preset-fer" onclick="applyHSLPreset('epees_bois', 0, 0, 65)">FER</button>
+                        <button class="hsl-preset-btn hsl-preset-diamant" onclick="applyHSLPreset('epees_bois', 188, 72, 52)">DIAMANT</button>
+                    </div>
+                </div>
+                <div class="hsl-item-card" id="hsl-card-epees_pierre">
+                    <div class="hsl-item-top">
+                        <div class="hsl-preview-box">
+                            <img id="hsl-prev-epees_pierre" src="" alt="" style="display:none;">
+                            <span class="hsl-preview-placeholder">⚔</span>
+                        </div>
+                        <div class="hsl-item-info">
+                            <span class="hsl-item-label">Épée en pierre</span>
+                            <span class="hsl-item-status" id="hsl-status-epees_pierre">Aucune sélection</span>
+                        </div>
+                        <div class="hsl-color-swatch" id="hsl-swatch-epees_pierre" style="background:#888;"></div>
+                    </div>
+                    <div class="hsl-sliders">
+                        <div class="hsl-slider-row">
+                            <span class="hsl-slider-label hsl-lbl-hue">TEINTE</span>
+                            <div class="hsl-slider-track"><input type="range" class="hsl-slider hue-slider" id="hsl-h-epees_pierre" min="0" max="360" value="0" oninput="onHSLChange('epees_pierre')"></div>
+                            <span class="hsl-slider-value" id="hsl-hv-epees_pierre">0°</span>
+                        </div>
+                        <div class="hsl-slider-row">
+                            <span class="hsl-slider-label hsl-lbl-sat">SAT.</span>
+                            <div class="hsl-slider-track"><input type="range" class="hsl-slider sat-slider" id="hsl-s-epees_pierre" min="0" max="100" value="50" oninput="onHSLChange('epees_pierre')"></div>
+                            <span class="hsl-slider-value" id="hsl-sv-epees_pierre">0%</span>
+                        </div>
+                        <div class="hsl-slider-row">
+                            <span class="hsl-slider-label hsl-lbl-lit">LUM.</span>
+                            <div class="hsl-slider-track"><input type="range" class="hsl-slider lit-slider" id="hsl-l-epees_pierre" min="0" max="100" value="50" oninput="onHSLChange('epees_pierre')"></div>
+                            <span class="hsl-slider-value" id="hsl-lv-epees_pierre">50%</span>
+                        </div>
+                    </div>
+                    <div class="hsl-presets">
+                        <span class="hsl-presets-label">PRESET</span>
+                        <button class="hsl-preset-btn hsl-preset-bois" onclick="applyHSLPreset('epees_pierre', 25, 55, 42)">BOIS</button>
+                        <button class="hsl-preset-btn hsl-preset-pierre" onclick="applyHSLPreset('epees_pierre', 210, 6, 50)">PIERRE</button>
+                        <button class="hsl-preset-btn hsl-preset-fer" onclick="applyHSLPreset('epees_pierre', 0, 0, 65)">FER</button>
+                        <button class="hsl-preset-btn hsl-preset-diamant" onclick="applyHSLPreset('epees_pierre', 188, 72, 52)">DIAMANT</button>
+                    </div>
+                </div>
+                <!-- ═══ ALL MODE : PIOCHES ═══ -->
+                <div class="hsl-item-card" id="hsl-card-pioches">
+                    <div class="hsl-item-top">
+                        <div class="hsl-preview-box">
+                            <img id="hsl-prev-pioches" src="" alt="" style="display:none;">
+                            <span class="hsl-preview-placeholder">⛏</span>
+                        </div>
+                        <div class="hsl-item-info">
+                            <span class="hsl-item-label">Pioche</span>
+                            <span class="hsl-item-status" id="hsl-status-pioches">Aucune sélection</span>
+                        </div>
+                        <div class="hsl-color-swatch" id="hsl-swatch-pioches" style="background:#888;"></div>
+                    </div>
+                    <div class="hsl-sliders">
+                        <div class="hsl-slider-row">
+                            <span class="hsl-slider-label hsl-lbl-hue">TEINTE</span>
+                            <div class="hsl-slider-track"><input type="range" class="hsl-slider hue-slider" id="hsl-h-pioches" min="0" max="360" value="0" oninput="onHSLChange('pioches')"></div>
+                            <span class="hsl-slider-value" id="hsl-hv-pioches">0°</span>
+                        </div>
+                        <div class="hsl-slider-row">
+                            <span class="hsl-slider-label hsl-lbl-sat">SAT.</span>
+                            <div class="hsl-slider-track"><input type="range" class="hsl-slider sat-slider" id="hsl-s-pioches" min="0" max="100" value="50" oninput="onHSLChange('pioches')"></div>
+                            <span class="hsl-slider-value" id="hsl-sv-pioches">0%</span>
+                        </div>
+                        <div class="hsl-slider-row">
+                            <span class="hsl-slider-label hsl-lbl-lit">LUM.</span>
+                            <div class="hsl-slider-track"><input type="range" class="hsl-slider lit-slider" id="hsl-l-pioches" min="0" max="100" value="50" oninput="onHSLChange('pioches')"></div>
+                            <span class="hsl-slider-value" id="hsl-lv-pioches">50%</span>
+                        </div>
+                    </div>
+                </div>
+                <!-- ═══ ALL MODE : POMMES ═══ -->
+                <div class="hsl-item-card" id="hsl-card-pommes">
+                    <div class="hsl-item-top">
+                        <div class="hsl-preview-box">
+                            <img id="hsl-prev-pommes" src="" alt="" style="display:none;">
+                            <span class="hsl-preview-placeholder">🍎</span>
+                        </div>
+                        <div class="hsl-item-info">
+                            <span class="hsl-item-label">Pomme</span>
+                            <span class="hsl-item-status" id="hsl-status-pommes">Aucune sélection</span>
+                        </div>
+                        <div class="hsl-color-swatch" id="hsl-swatch-pommes" style="background:#888;"></div>
+                    </div>
+                    <div class="hsl-sliders">
+                        <div class="hsl-slider-row">
+                            <span class="hsl-slider-label hsl-lbl-hue">TEINTE</span>
+                            <div class="hsl-slider-track"><input type="range" class="hsl-slider hue-slider" id="hsl-h-pommes" min="0" max="360" value="0" oninput="onHSLChange('pommes')"></div>
+                            <span class="hsl-slider-value" id="hsl-hv-pommes">0°</span>
+                        </div>
+                        <div class="hsl-slider-row">
+                            <span class="hsl-slider-label hsl-lbl-sat">SAT.</span>
+                            <div class="hsl-slider-track"><input type="range" class="hsl-slider sat-slider" id="hsl-s-pommes" min="0" max="100" value="50" oninput="onHSLChange('pommes')"></div>
+                            <span class="hsl-slider-value" id="hsl-sv-pommes">0%</span>
+                        </div>
+                        <div class="hsl-slider-row">
+                            <span class="hsl-slider-label hsl-lbl-lit">LUM.</span>
+                            <div class="hsl-slider-track"><input type="range" class="hsl-slider lit-slider" id="hsl-l-pommes" min="0" max="100" value="50" oninput="onHSLChange('pommes')"></div>
+                            <span class="hsl-slider-value" id="hsl-lv-pommes">50%</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="hsl-item-card" id="hsl-card-pommes_or">
+                    <div class="hsl-item-top">
+                        <div class="hsl-preview-box">
+                            <img id="hsl-prev-pommes_or" src="" alt="" style="display:none;">
+                            <span class="hsl-preview-placeholder">🌟</span>
+                        </div>
+                        <div class="hsl-item-info">
+                            <span class="hsl-item-label">Pomme en or</span>
+                            <span class="hsl-item-status" id="hsl-status-pommes_or">Aucune sélection</span>
+                        </div>
+                        <div class="hsl-color-swatch" id="hsl-swatch-pommes_or" style="background:#888;"></div>
+                    </div>
+                    <div class="hsl-sliders">
+                        <div class="hsl-slider-row">
+                            <span class="hsl-slider-label hsl-lbl-hue">TEINTE</span>
+                            <div class="hsl-slider-track"><input type="range" class="hsl-slider hue-slider" id="hsl-h-pommes_or" min="0" max="360" value="0" oninput="onHSLChange('pommes_or')"></div>
+                            <span class="hsl-slider-value" id="hsl-hv-pommes_or">0°</span>
+                        </div>
+                        <div class="hsl-slider-row">
+                            <span class="hsl-slider-label hsl-lbl-sat">SAT.</span>
+                            <div class="hsl-slider-track"><input type="range" class="hsl-slider sat-slider" id="hsl-s-pommes_or" min="0" max="100" value="50" oninput="onHSLChange('pommes_or')"></div>
+                            <span class="hsl-slider-value" id="hsl-sv-pommes_or">0%</span>
+                        </div>
+                        <div class="hsl-slider-row">
+                            <span class="hsl-slider-label hsl-lbl-lit">LUM.</span>
+                            <div class="hsl-slider-track"><input type="range" class="hsl-slider lit-slider" id="hsl-l-pommes_or" min="0" max="100" value="50" oninput="onHSLChange('pommes_or')"></div>
+                            <span class="hsl-slider-value" id="hsl-lv-pommes_or">50%</span>
+                        </div>
+                    </div>
+                </div>
+                <!-- ═══ ALL MODE : ARMURES (BedWars) ═══ -->
+                <div class="hsl-item-card" id="hsl-card-armures_fer">
+                    <div class="hsl-item-top">
+                        <div class="hsl-preview-box hsl-armor-box" id="hsl-preview-box-armures_fer">
+                            <div class="hsl-armor-preview" id="hsl-armor-prev-armures_fer" style="display:none;">
+                                <div class="armor-preview-box">
+                                    <svg class="ghost-silhouette" viewBox="0 0 16 32">
+                                        <rect x="4" y="0" width="8" height="8" fill="currentColor" opacity="0.15"></rect>
+                                        <rect x="4" y="8" width="8" height="12" fill="currentColor" opacity="0.15"></rect>
+                                        <rect x="0" y="8" width="4" height="12" fill="currentColor" opacity="0.15"></rect>
+                                        <rect x="12" y="8" width="4" height="12" fill="currentColor" opacity="0.15"></rect>
+                                        <rect x="4" y="20" width="8" height="12" fill="currentColor" opacity="0.15"></rect>
+                                    </svg>
+                                    <div class="armor-piece helmet"></div>
+                                    <div class="armor-piece body"></div>
+                                    <div class="armor-piece l-arm"></div>
+                                    <div class="armor-piece r-arm"></div>
+                                    <div class="armor-piece legs"></div>
+                                    <div class="armor-piece boots"></div>
+                                </div>
+                            </div>
+                            <span class="hsl-preview-placeholder" id="hsl-ph-armures_fer">🛡</span>
+                        </div>
+                        <div class="hsl-item-info">
+                            <span class="hsl-item-label">Armure fer (BW)</span>
+                            <span class="hsl-item-status" id="hsl-status-armures_fer">Aucune sélection</span>
+                        </div>
+                        <div class="hsl-color-swatch" id="hsl-swatch-armures_fer" style="background:#888;"></div>
+                    </div>
+                    <div class="hsl-sliders">
+                        <div class="hsl-slider-row">
+                            <span class="hsl-slider-label hsl-lbl-hue">TEINTE</span>
+                            <div class="hsl-slider-track"><input type="range" class="hsl-slider hue-slider" id="hsl-h-armures_fer" min="0" max="360" value="0" oninput="onHSLChange('armures_fer')"></div>
+                            <span class="hsl-slider-value" id="hsl-hv-armures_fer">0°</span>
+                        </div>
+                        <div class="hsl-slider-row">
+                            <span class="hsl-slider-label hsl-lbl-sat">SAT.</span>
+                            <div class="hsl-slider-track"><input type="range" class="hsl-slider sat-slider" id="hsl-s-armures_fer" min="0" max="100" value="50" oninput="onHSLChange('armures_fer')"></div>
+                            <span class="hsl-slider-value" id="hsl-sv-armures_fer">0%</span>
+                        </div>
+                        <div class="hsl-slider-row">
+                            <span class="hsl-slider-label hsl-lbl-lit">LUM.</span>
+                            <div class="hsl-slider-track"><input type="range" class="hsl-slider lit-slider" id="hsl-l-armures_fer" min="0" max="100" value="50" oninput="onHSLChange('armures_fer')"></div>
+                            <span class="hsl-slider-value" id="hsl-lv-armures_fer">50%</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="hsl-item-card" id="hsl-card-armures_diamant">
+                    <div class="hsl-item-top">
+                        <div class="hsl-preview-box hsl-armor-box" id="hsl-preview-box-armures_diamant">
+                            <div class="hsl-armor-preview" id="hsl-armor-prev-armures_diamant" style="display:none;">
+                                <div class="armor-preview-box">
+                                    <svg class="ghost-silhouette" viewBox="0 0 16 32">
+                                        <rect x="4" y="0" width="8" height="8" fill="currentColor" opacity="0.15"></rect>
+                                        <rect x="4" y="8" width="8" height="12" fill="currentColor" opacity="0.15"></rect>
+                                        <rect x="0" y="8" width="4" height="12" fill="currentColor" opacity="0.15"></rect>
+                                        <rect x="12" y="8" width="4" height="12" fill="currentColor" opacity="0.15"></rect>
+                                        <rect x="4" y="20" width="8" height="12" fill="currentColor" opacity="0.15"></rect>
+                                    </svg>
+                                    <div class="armor-piece helmet"></div>
+                                    <div class="armor-piece body"></div>
+                                    <div class="armor-piece l-arm"></div>
+                                    <div class="armor-piece r-arm"></div>
+                                    <div class="armor-piece legs"></div>
+                                    <div class="armor-piece boots"></div>
+                                </div>
+                            </div>
+                            <span class="hsl-preview-placeholder" id="hsl-ph-armures_diamant">💎</span>
+                        </div>
+                        <div class="hsl-item-info">
+                            <span class="hsl-item-label">Armure diamant (BW)</span>
+                            <span class="hsl-item-status" id="hsl-status-armures_diamant">Aucune sélection</span>
+                        </div>
+                        <div class="hsl-color-swatch" id="hsl-swatch-armures_diamant" style="background:#888;"></div>
+                    </div>
+                    <div class="hsl-sliders">
+                        <div class="hsl-slider-row">
+                            <span class="hsl-slider-label hsl-lbl-hue">TEINTE</span>
+                            <div class="hsl-slider-track"><input type="range" class="hsl-slider hue-slider" id="hsl-h-armures_diamant" min="0" max="360" value="0" oninput="onHSLChange('armures_diamant')"></div>
+                            <span class="hsl-slider-value" id="hsl-hv-armures_diamant">0°</span>
+                        </div>
+                        <div class="hsl-slider-row">
+                            <span class="hsl-slider-label hsl-lbl-sat">SAT.</span>
+                            <div class="hsl-slider-track"><input type="range" class="hsl-slider sat-slider" id="hsl-s-armures_diamant" min="0" max="100" value="50" oninput="onHSLChange('armures_diamant')"></div>
+                            <span class="hsl-slider-value" id="hsl-sv-armures_diamant">0%</span>
+                        </div>
+                        <div class="hsl-slider-row">
+                            <span class="hsl-slider-label hsl-lbl-lit">LUM.</span>
+                            <div class="hsl-slider-track"><input type="range" class="hsl-slider lit-slider" id="hsl-l-armures_diamant" min="0" max="100" value="50" oninput="onHSLChange('armures_diamant')"></div>
+                            <span class="hsl-slider-value" id="hsl-lv-armures_diamant">50%</span>
+                        </div>
+                    </div>
+                </div>
+                <!-- ═══ ALL MODE : ARMURES (UHC) — CONFLIT avec BW, décide toi-même ═══ -->
+                <div class="hsl-item-card" id="hsl-card-uhc_armures_fer">
+                    <div class="hsl-item-top">
+                        <div class="hsl-preview-box hsl-armor-box" id="hsl-preview-box-uhc_armures_fer">
+                            <div class="hsl-armor-preview" id="hsl-armor-prev-uhc_armures_fer" style="display:none;">
+                                <div class="armor-preview-box">
+                                    <svg class="ghost-silhouette" viewBox="0 0 16 32">
+                                        <rect x="4" y="0" width="8" height="8" fill="currentColor" opacity="0.15"></rect>
+                                        <rect x="4" y="8" width="8" height="12" fill="currentColor" opacity="0.15"></rect>
+                                        <rect x="0" y="8" width="4" height="12" fill="currentColor" opacity="0.15"></rect>
+                                        <rect x="12" y="8" width="4" height="12" fill="currentColor" opacity="0.15"></rect>
+                                        <rect x="4" y="20" width="8" height="12" fill="currentColor" opacity="0.15"></rect>
+                                    </svg>
+                                    <div class="armor-piece helmet"></div>
+                                    <div class="armor-piece body"></div>
+                                    <div class="armor-piece l-arm"></div>
+                                    <div class="armor-piece r-arm"></div>
+                                    <div class="armor-piece legs"></div>
+                                    <div class="armor-piece boots"></div>
+                                </div>
+                            </div>
+                            <span class="hsl-preview-placeholder" id="hsl-ph-uhc_armures_fer">🛡</span>
+                        </div>
+                        <div class="hsl-item-info">
+                            <span class="hsl-item-label">Armure fer (UHC)</span>
+                            <span class="hsl-item-status" id="hsl-status-uhc_armures_fer">Aucune sélection</span>
+                        </div>
+                        <div class="hsl-color-swatch" id="hsl-swatch-uhc_armures_fer" style="background:#888;"></div>
+                    </div>
+                    <div class="hsl-sliders">
+                        <div class="hsl-slider-row">
+                            <span class="hsl-slider-label hsl-lbl-hue">TEINTE</span>
+                            <div class="hsl-slider-track"><input type="range" class="hsl-slider hue-slider" id="hsl-h-uhc_armures_fer" min="0" max="360" value="0" oninput="onHSLChange('uhc_armures_fer')"></div>
+                            <span class="hsl-slider-value" id="hsl-hv-uhc_armures_fer">0°</span>
+                        </div>
+                        <div class="hsl-slider-row">
+                            <span class="hsl-slider-label hsl-lbl-sat">SAT.</span>
+                            <div class="hsl-slider-track"><input type="range" class="hsl-slider sat-slider" id="hsl-s-uhc_armures_fer" min="0" max="100" value="50" oninput="onHSLChange('uhc_armures_fer')"></div>
+                            <span class="hsl-slider-value" id="hsl-sv-uhc_armures_fer">0%</span>
+                        </div>
+                        <div class="hsl-slider-row">
+                            <span class="hsl-slider-label hsl-lbl-lit">LUM.</span>
+                            <div class="hsl-slider-track"><input type="range" class="hsl-slider lit-slider" id="hsl-l-uhc_armures_fer" min="0" max="100" value="50" oninput="onHSLChange('uhc_armures_fer')"></div>
+                            <span class="hsl-slider-value" id="hsl-lv-uhc_armures_fer">50%</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="hsl-item-card" id="hsl-card-uhc_armures_diamant">
+                    <div class="hsl-item-top">
+                        <div class="hsl-preview-box hsl-armor-box" id="hsl-preview-box-uhc_armures_diamant">
+                            <div class="hsl-armor-preview" id="hsl-armor-prev-uhc_armures_diamant" style="display:none;">
+                                <div class="armor-preview-box">
+                                    <svg class="ghost-silhouette" viewBox="0 0 16 32">
+                                        <rect x="4" y="0" width="8" height="8" fill="currentColor" opacity="0.15"></rect>
+                                        <rect x="4" y="8" width="8" height="12" fill="currentColor" opacity="0.15"></rect>
+                                        <rect x="0" y="8" width="4" height="12" fill="currentColor" opacity="0.15"></rect>
+                                        <rect x="12" y="8" width="4" height="12" fill="currentColor" opacity="0.15"></rect>
+                                        <rect x="4" y="20" width="8" height="12" fill="currentColor" opacity="0.15"></rect>
+                                    </svg>
+                                    <div class="armor-piece helmet"></div>
+                                    <div class="armor-piece body"></div>
+                                    <div class="armor-piece l-arm"></div>
+                                    <div class="armor-piece r-arm"></div>
+                                    <div class="armor-piece legs"></div>
+                                    <div class="armor-piece boots"></div>
+                                </div>
+                            </div>
+                            <span class="hsl-preview-placeholder" id="hsl-ph-uhc_armures_diamant">💎</span>
+                        </div>
+                        <div class="hsl-item-info">
+                            <span class="hsl-item-label">Armure diamant (UHC)</span>
+                            <span class="hsl-item-status" id="hsl-status-uhc_armures_diamant">Aucune sélection</span>
+                        </div>
+                        <div class="hsl-color-swatch" id="hsl-swatch-uhc_armures_diamant" style="background:#888;"></div>
+                    </div>
+                    <div class="hsl-sliders">
+                        <div class="hsl-slider-row">
+                            <span class="hsl-slider-label hsl-lbl-hue">TEINTE</span>
+                            <div class="hsl-slider-track"><input type="range" class="hsl-slider hue-slider" id="hsl-h-uhc_armures_diamant" min="0" max="360" value="0" oninput="onHSLChange('uhc_armures_diamant')"></div>
+                            <span class="hsl-slider-value" id="hsl-hv-uhc_armures_diamant">0°</span>
+                        </div>
+                        <div class="hsl-slider-row">
+                            <span class="hsl-slider-label hsl-lbl-sat">SAT.</span>
+                            <div class="hsl-slider-track"><input type="range" class="hsl-slider sat-slider" id="hsl-s-uhc_armures_diamant" min="0" max="100" value="50" oninput="onHSLChange('uhc_armures_diamant')"></div>
+                            <span class="hsl-slider-value" id="hsl-sv-uhc_armures_diamant">0%</span>
+                        </div>
+                        <div class="hsl-slider-row">
+                            <span class="hsl-slider-label hsl-lbl-lit">LUM.</span>
+                            <div class="hsl-slider-track"><input type="range" class="hsl-slider lit-slider" id="hsl-l-uhc_armures_diamant" min="0" max="100" value="50" oninput="onHSLChange('uhc_armures_diamant')"></div>
+                            <span class="hsl-slider-value" id="hsl-lv-uhc_armures_diamant">50%</span>
+                        </div>
+                    </div>
+                </div>
+                <!-- ═══ ALL MODE : BLOCS RUSH ═══ -->
+                <div class="hsl-item-card" id="hsl-card-sandstone">
+                    <div class="hsl-item-top">
+                        <div class="hsl-preview-box">
+                            <img id="hsl-prev-sandstone" src="" alt="" style="display:none;">
+                            <span class="hsl-preview-placeholder">🟨</span>
+                        </div>
+                        <div class="hsl-item-info">
+                            <span class="hsl-item-label">Sandstone</span>
+                            <span class="hsl-item-status" id="hsl-status-sandstone">Aucune sélection</span>
+                        </div>
+                        <div class="hsl-color-swatch" id="hsl-swatch-sandstone" style="background:#888;"></div>
+                    </div>
+                    <div class="hsl-sliders">
+                        <div class="hsl-slider-row">
+                            <span class="hsl-slider-label hsl-lbl-hue">TEINTE</span>
+                            <div class="hsl-slider-track"><input type="range" class="hsl-slider hue-slider" id="hsl-h-sandstone" min="0" max="360" value="0" oninput="onHSLChange('sandstone')"></div>
+                            <span class="hsl-slider-value" id="hsl-hv-sandstone">0°</span>
+                        </div>
+                        <div class="hsl-slider-row">
+                            <span class="hsl-slider-label hsl-lbl-sat">SAT.</span>
+                            <div class="hsl-slider-track"><input type="range" class="hsl-slider sat-slider" id="hsl-s-sandstone" min="0" max="100" value="50" oninput="onHSLChange('sandstone')"></div>
+                            <span class="hsl-slider-value" id="hsl-sv-sandstone">0%</span>
+                        </div>
+                        <div class="hsl-slider-row">
+                            <span class="hsl-slider-label hsl-lbl-lit">LUM.</span>
+                            <div class="hsl-slider-track"><input type="range" class="hsl-slider lit-slider" id="hsl-l-sandstone" min="0" max="100" value="50" oninput="onHSLChange('sandstone')"></div>
+                            <span class="hsl-slider-value" id="hsl-lv-sandstone">50%</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="hsl-item-card" id="hsl-card-obsidian">
+                    <div class="hsl-item-top">
+                        <div class="hsl-preview-box">
+                            <img id="hsl-prev-obsidian" src="" alt="" style="display:none;">
+                            <span class="hsl-preview-placeholder">🟪</span>
+                        </div>
+                        <div class="hsl-item-info">
+                            <span class="hsl-item-label">Obsidian</span>
+                            <span class="hsl-item-status" id="hsl-status-obsidian">Aucune sélection</span>
+                        </div>
+                        <div class="hsl-color-swatch" id="hsl-swatch-obsidian" style="background:#888;"></div>
+                    </div>
+                    <div class="hsl-sliders">
+                        <div class="hsl-slider-row">
+                            <span class="hsl-slider-label hsl-lbl-hue">TEINTE</span>
+                            <div class="hsl-slider-track"><input type="range" class="hsl-slider hue-slider" id="hsl-h-obsidian" min="0" max="360" value="0" oninput="onHSLChange('obsidian')"></div>
+                            <span class="hsl-slider-value" id="hsl-hv-obsidian">0°</span>
+                        </div>
+                        <div class="hsl-slider-row">
+                            <span class="hsl-slider-label hsl-lbl-sat">SAT.</span>
+                            <div class="hsl-slider-track"><input type="range" class="hsl-slider sat-slider" id="hsl-s-obsidian" min="0" max="100" value="50" oninput="onHSLChange('obsidian')"></div>
+                            <span class="hsl-slider-value" id="hsl-sv-obsidian">0%</span>
+                        </div>
+                        <div class="hsl-slider-row">
+                            <span class="hsl-slider-label hsl-lbl-lit">LUM.</span>
+                            <div class="hsl-slider-track"><input type="range" class="hsl-slider lit-slider" id="hsl-l-obsidian" min="0" max="100" value="50" oninput="onHSLChange('obsidian')"></div>
+                            <span class="hsl-slider-value" id="hsl-lv-obsidian">50%</span>
+                        </div>
+                    </div>
+                </div>
+                <!-- ═══ ALL MODE : BLOCS TOWER ═══ -->
+                <div class="hsl-item-card" id="hsl-card-briques">
+                    <div class="hsl-item-top">
+                        <div class="hsl-preview-box">
+                            <img id="hsl-prev-briques" src="" alt="" style="display:none;">
+                            <span class="hsl-preview-placeholder">🧱</span>
+                        </div>
+                        <div class="hsl-item-info">
+                            <span class="hsl-item-label">Briques</span>
+                            <span class="hsl-item-status" id="hsl-status-briques">Aucune sélection</span>
+                        </div>
+                        <div class="hsl-color-swatch" id="hsl-swatch-briques" style="background:#888;"></div>
+                    </div>
+                    <div class="hsl-sliders">
+                        <div class="hsl-slider-row">
+                            <span class="hsl-slider-label hsl-lbl-hue">TEINTE</span>
+                            <div class="hsl-slider-track"><input type="range" class="hsl-slider hue-slider" id="hsl-h-briques" min="0" max="360" value="0" oninput="onHSLChange('briques')"></div>
+                            <span class="hsl-slider-value" id="hsl-hv-briques">0°</span>
+                        </div>
+                        <div class="hsl-slider-row">
+                            <span class="hsl-slider-label hsl-lbl-sat">SAT.</span>
+                            <div class="hsl-slider-track"><input type="range" class="hsl-slider sat-slider" id="hsl-s-briques" min="0" max="100" value="50" oninput="onHSLChange('briques')"></div>
+                            <span class="hsl-slider-value" id="hsl-sv-briques">0%</span>
+                        </div>
+                        <div class="hsl-slider-row">
+                            <span class="hsl-slider-label hsl-lbl-lit">LUM.</span>
+                            <div class="hsl-slider-track"><input type="range" class="hsl-slider lit-slider" id="hsl-l-briques" min="0" max="100" value="50" oninput="onHSLChange('briques')"></div>
+                            <span class="hsl-slider-value" id="hsl-lv-briques">50%</span>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- Sandstone (Rush uniquement) -->
+                {% if game_mode == 'rush' %}
+                <div class="hsl-item-card" id="hsl-card-sandstone">
+                    <div class="hsl-item-top">
+                        <div class="hsl-preview-box">
+                            <img id="hsl-prev-sandstone" src="" alt="" style="display:none;">
+                            <span class="hsl-preview-placeholder">🟨</span>
+                        </div>
+                        <div class="hsl-item-info">
+                            <span class="hsl-item-label">Sandstone</span>
+                            <span class="hsl-item-status" id="hsl-status-sandstone">Aucune sélection</span>
+                        </div>
+                        <div class="hsl-color-swatch" id="hsl-swatch-sandstone" style="background:#888;"></div>
+                    </div>
+                    <div class="hsl-sliders">
+                        <div class="hsl-slider-row">
+                            <span class="hsl-slider-label hsl-lbl-hue">TEINTE</span>
+                            <div class="hsl-slider-track">
+                                <input type="range" class="hsl-slider hue-slider" id="hsl-h-sandstone" min="0" max="360"
+                                    value="0" oninput="onHSLChange('sandstone')">
+                            </div>
+                            <span class="hsl-slider-value" id="hsl-hv-sandstone">0°</span>
+                        </div>
+                        <div class="hsl-slider-row">
+                            <span class="hsl-slider-label hsl-lbl-sat">SAT.</span>
+                            <div class="hsl-slider-track">
+                                <input type="range" class="hsl-slider sat-slider" id="hsl-s-sandstone" min="0" max="100"
+                                    value="50" oninput="onHSLChange('sandstone')">
+                            </div>
+                            <span class="hsl-slider-value" id="hsl-sv-sandstone">0%</span>
+                        </div>
+                        <div class="hsl-slider-row">
+                            <span class="hsl-slider-label hsl-lbl-lit">LUM.</span>
+                            <div class="hsl-slider-track">
+                                <input type="range" class="hsl-slider lit-slider" id="hsl-l-sandstone" min="0" max="100"
+                                    value="50" oninput="onHSLChange('sandstone')">
+                            </div>
+                            <span class="hsl-slider-value" id="hsl-lv-sandstone">50%</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Obsidian (Rush/Bedwars uniquement) -->
+                <div class="hsl-item-card" id="hsl-card-obsidian">
+                    <div class="hsl-item-top">
+                        <div class="hsl-preview-box">
+                            <img id="hsl-prev-obsidian" src="" alt="" style="display:none;">
+                            <span class="hsl-preview-placeholder">🟪</span>
+                        </div>
+                        <div class="hsl-item-info">
+                            <span class="hsl-item-label">Obsidian</span>
+                            <span class="hsl-item-status" id="hsl-status-obsidian">Aucune sélection</span>
+                        </div>
+                        <div class="hsl-color-swatch" id="hsl-swatch-obsidian" style="background:#888;"></div>
+                    </div>
+                    <div class="hsl-sliders">
+                        <div class="hsl-slider-row">
+                            <span class="hsl-slider-label hsl-lbl-hue">TEINTE</span>
+                            <div class="hsl-slider-track">
+                                <input type="range" class="hsl-slider hue-slider" id="hsl-h-obsidian" min="0" max="360"
+                                    value="0" oninput="onHSLChange('obsidian')">
+                            </div>
+                            <span class="hsl-slider-value" id="hsl-hv-obsidian">0°</span>
+                        </div>
+                        <div class="hsl-slider-row">
+                            <span class="hsl-slider-label hsl-lbl-sat">SAT.</span>
+                            <div class="hsl-slider-track">
+                                <input type="range" class="hsl-slider sat-slider" id="hsl-s-obsidian" min="0" max="100"
+                                    value="50" oninput="onHSLChange('obsidian')">
+                            </div>
+                            <span class="hsl-slider-value" id="hsl-sv-obsidian">0%</span>
+                        </div>
+                        <div class="hsl-slider-row">
+                            <span class="hsl-slider-label hsl-lbl-lit">LUM.</span>
+                            <div class="hsl-slider-track">
+                                <input type="range" class="hsl-slider lit-slider" id="hsl-l-obsidian" min="0" max="100"
+                                    value="50" oninput="onHSLChange('obsidian')">
+                            </div>
+                            <span class="hsl-slider-value" id="hsl-lv-obsidian">50%</span>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- Briques (Tower uniquement) -->
+                {% if game_mode == 'tower' %}
+                <div class="hsl-item-card" id="hsl-card-briques">
+                    <div class="hsl-item-top">
+                        <div class="hsl-preview-box">
+                            <img id="hsl-prev-briques" src="" alt="" style="display:none;">
+                            <span class="hsl-preview-placeholder">🧱</span>
+                        </div>
+                        <div class="hsl-item-info">
+                            <span class="hsl-item-label">Briques</span>
+                            <span class="hsl-item-status" id="hsl-status-briques">Aucune sélection</span>
+                        </div>
+                        <div class="hsl-color-swatch" id="hsl-swatch-briques" style="background:#888;"></div>
+                    </div>
+                    <div class="hsl-sliders">
+                        <div class="hsl-slider-row">
+                            <span class="hsl-slider-label hsl-lbl-hue">TEINTE</span>
+                            <div class="hsl-slider-track">
+                                <input type="range" class="hsl-slider hue-slider" id="hsl-h-briques" min="0" max="360"
+                                    value="0" oninput="onHSLChange('briques')">
+                            </div>
+                            <span class="hsl-slider-value" id="hsl-hv-briques">0°</span>
+                        </div>
+                        <div class="hsl-slider-row">
+                            <span class="hsl-slider-label hsl-lbl-sat">SAT.</span>
+                            <div class="hsl-slider-track">
+                                <input type="range" class="hsl-slider sat-slider" id="hsl-s-briques" min="0" max="100"
+                                    value="50" oninput="onHSLChange('briques')">
+                            </div>
+                            <span class="hsl-slider-value" id="hsl-sv-briques">0%</span>
+                        </div>
+                        <div class="hsl-slider-row">
+                            <span class="hsl-slider-label hsl-lbl-lit">LUM.</span>
+                            <div class="hsl-slider-track">
+                                <input type="range" class="hsl-slider lit-slider" id="hsl-l-briques" min="0" max="100"
+                                    value="50" oninput="onHSLChange('briques')">
+                            </div>
+                            <span class="hsl-slider-value" id="hsl-lv-briques">50%</span>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+
+            <div class="hsl-panel-footer">
+                <button class="btn-primary" onclick="closeHSLPanel()">ACCEPTER LES CHANGEMENTS</button>
+            </div>
+            <p onclick="cancelHSLPanel()" class="btn-cancel" style="margin-top:15px; text-align:center;">Annuler les changements</p>
+        </div>
+    </div>
+
+    <div id="modal" class="modal-overlay">
+        <div class="modal-card">
+            <div id="modal-step-1">
+                <h2>VOTRE PACK</h2>
+                <input type="text" id="p-name" placeholder="Nom du pack">
+                <div class="mc-desc-editor">
+                    <textarea id="p-desc" class="mc-desc-raw" placeholder="Description..." oninput="mcDescUpdate()" spellcheck="false"></textarea>
+                    <div class="mc-desc-preview" id="mc-desc-preview"></div>
+                    <div class="mc-color-toolbar">
+                        <div class="mc-colors">
+                            <button type="button" data-mc="0" class="mc-color-btn" style="background:#000000;border:1px solid #444" title="Noir"></button>
+                            <button type="button" data-mc="1" class="mc-color-btn" style="background:#0000AA" title="Bleu foncé"></button>
+                            <button type="button" data-mc="2" class="mc-color-btn" style="background:#00AA00" title="Vert foncé"></button>
+                            <button type="button" data-mc="3" class="mc-color-btn" style="background:#00AAAA" title="Cyan foncé"></button>
+                            <button type="button" data-mc="4" class="mc-color-btn" style="background:#AA0000" title="Rouge foncé"></button>
+                            <button type="button" data-mc="5" class="mc-color-btn" style="background:#AA00AA" title="Violet foncé"></button>
+                            <button type="button" data-mc="6" class="mc-color-btn" style="background:#FFAA00" title="Or"></button>
+                            <button type="button" data-mc="7" class="mc-color-btn" style="background:#AAAAAA" title="Gris"></button>
+                            <button type="button" data-mc="8" class="mc-color-btn" style="background:#555555" title="Gris foncé"></button>
+                            <button type="button" data-mc="9" class="mc-color-btn" style="background:#5555FF" title="Bleu"></button>
+                            <button type="button" data-mc="a" class="mc-color-btn" style="background:#55FF55" title="Vert"></button>
+                            <button type="button" data-mc="b" class="mc-color-btn" style="background:#55FFFF" title="Cyan"></button>
+                            <button type="button" data-mc="c" class="mc-color-btn" style="background:#FF5555" title="Rouge"></button>
+                            <button type="button" data-mc="d" class="mc-color-btn" style="background:#FF55FF" title="Violet"></button>
+                            <button type="button" data-mc="e" class="mc-color-btn" style="background:#FFFF55" title="Jaune"></button>
+                            <button type="button" data-mc="f" class="mc-color-btn" style="background:#FFFFFF" title="Blanc"></button>
+                        </div>
+                        <div class="mc-fmts">
+                            <button type="button" data-mc="l" class="mc-fmt-btn" title="Gras"><b>G</b></button>
+                            <button type="button" data-mc="o" class="mc-fmt-btn" title="Italique"><i>I</i></button>
+                            <button type="button" id="mc-clear-btn" class="mc-fmt-btn mc-reset-btn" title="Effacer les codes couleur">✕</button>
+                        </div>
+                    </div>
+                </div>
+                <input type="hidden" id="p-mode" value="{{ game_mode|default('none') }}">
+                <input type="hidden" id="p-base" value="{{ base_pack|default('') }}">
+
+                <div class="pack-icon-upload" onclick="document.getElementById('p-icon').click()">
+                    <img id="p-icon-preview" src="" alt="" style="display:none;">
+                    <div id="p-icon-placeholder" class="upload-placeholder">
+                        <svg viewBox="0 0 24 24" fill="none" width="24" height="24">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12" stroke="#555"
+                                stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+                        </svg>
+                        <span>Icône du pack (Image)</span>
+                    </div>
+                    <input type="file" id="p-icon" accept="image/*" style="display:none;"
+                        onchange="previewPackIcon(this)">
+                </div>
+                <div class="pack-tags-picker" id="pack-tags-picker">
+                    <p class="pack-tags-label">TAGS</p>
+                    <div class="pack-tags-pills">
+                        <button type="button" class="pack-tag-pill" data-tag="rush" onclick="togglePackTag(this)">Rush</button>
+                        <button type="button" class="pack-tag-pill" data-tag="bedwars" onclick="togglePackTag(this)">BedWars</button>
+                        <button type="button" class="pack-tag-pill" data-tag="tower" onclick="togglePackTag(this)">Tower</button>
+                        <button type="button" class="pack-tag-pill" data-tag="uhc" onclick="togglePackTag(this)">UHC</button>
+                        <button type="button" class="pack-tag-pill" data-tag="all" onclick="togglePackTag(this)">All</button>
+                    </div>
+                </div>
+                <button class="btn-primary" onclick="showRecapStep()">SUIVANT →</button>
+                <p onclick="closeModal()" class="btn-cancel">Annuler</p>
+            </div>
+
+            <!-- STEP 2 (RECAP) -->
+            <div id="modal-step-2" style="display: none;">
+                <h2 style="margin-bottom:15px; font-size: 20px;">RÉCAPITULATIF</h2>
+                <div class="recap-header">
+                    <img id="recap-icon" src="" class="recap-icon-img" alt="" style="display:none;">
+                    <div id="recap-icon-placeholder" class="recap-icon-ph">📦</div>
+                    <div class="recap-texts">
+                        <h3 id="recap-name">Nom du pack</h3>
+                        <p id="recap-desc">Description</p>
+                    </div>
+                </div>
+                <div class="separator"></div>
+                <p class="recap-label-subtitle">ÉLÉMENTS SÉLECTIONNÉS</p>
+                <div class="recap-items-container" id="recap-grid">
+                    <!-- Javascript will inject items here -->
+                </div>
+
+                <p class="recap-label-subtitle" id="recap-overlays-title" style="display:none; margin-top: -10px;">
+                    EFFETS & OVERLAYS</p>
+                <div class="recap-items-container" id="recap-overlays-grid" style="display:none; margin-bottom: 25px;">
+                    <!-- Javascript will inject overlays here -->
+                </div>
+
+                <button class="btn-primary" onclick="generatePack()">GÉNÉRER LE PACK</button>
+                <p onclick="hideRecapStep()" class="btn-cancel">← Retour</p>
+            </div>
+        </div>
+    </div>
+    <div id="loader-overlay" class="modal-overlay" style="display:none; z-index: 2000; flex-direction: column;">
+        <div class="loader-spinner"></div>
+        <h2 style="margin-top:20px;">Génération du pack...</h2>
+        <p style="color:#888; font-size:12px;">Cela peut prendre un peu de temps selon la taille des dossiers.</p>
+    </div>
+    <div
+        style="position: absolute; bottom: 40px; left: 50%; transform: translateX(-50%); text-align: center; pointer-events: none; z-index: 10;">
+        <p class="mode-subtitle" style="margin: 0;">Gram | Avolve</p>
+    </div>
+    <!-- POPUP PRÉVISUALISATION PACK -->
+    <div id="card-preview-modal" onclick="closeCardPreview()">
+        <button class="card-preview-close" onclick="closeCardPreview()">✕</button>
+        <button class="card-preview-nav" id="card-prev-btn" onclick="event.stopPropagation(); navigateCardPreview(-1)" title="Pack précédent">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" width="20" height="20"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+        <div class="card-preview-content" onclick="event.stopPropagation()">
+            <img id="card-preview-img" src="" alt="">
+            <div id="card-preview-label"></div>
+            <div id="card-preview-counter"></div>
+        </div>
+        <button class="card-preview-nav" id="card-next-btn" onclick="event.stopPropagation(); navigateCardPreview(1)" title="Pack suivant">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" width="20" height="20"><polyline points="9 18 15 12 9 6"/></svg>
+        </button>
+    </div>
+
+    <video id="sky-preview-video" muted autoplay loop></video>
+    <video id="overlay-preview-video" muted autoplay loop></video>
+    <video id="break-preview-video" muted autoplay loop></video>
+    <!-- Barre de code de pack (apparaît après génération) -->
+    <div id="pack-code-bar" style="display:none; position:fixed; bottom:20px; left:50%; transform:translateX(-50%); z-index:500; background:var(--card); border:1px solid var(--border); border-radius:50px; padding:10px 18px; align-items:center; gap:12px; box-shadow:0 8px 30px rgba(0,0,0,0.4); white-space:nowrap;">
+        <span style="font-size:9px; font-weight:800; letter-spacing:2px; text-transform:uppercase; color:#555;">Code du pack</span>
+        <code id="pack-code-value" style="font-size:13px; font-weight:700; color:var(--accent); letter-spacing:1px; font-family:monospace;"></code>
+        <button onclick="copyPackCode()" style="background:var(--accent); color:#fff; border:none; border-radius:30px; padding:5px 14px; font-size:11px; font-weight:700; cursor:pointer; letter-spacing:1px; text-transform:uppercase;">Copier</button>
+        <button onclick="this.closest('#pack-code-bar').style.display='none'" style="background:none; border:none; color:#555; cursor:pointer; font-size:16px; line-height:1; padding:0 4px;">✕</button>
+    </div>
+
+    <!-- Modal saisie de code -->
+    <div id="code-input-modal" class="modal-overlay" style="display:none;" onclick="closeCodeInputModal()">
+        <div class="modal-card" onclick="event.stopPropagation()" style="max-width:380px;">
+            <h2 style="margin-bottom:6px;">ENTRER UN CODE</h2>
+            <p style="color:#555; font-size:12px; margin-bottom:20px;">Collez le code d'un pack existant pour charger sa sélection de textures.</p>
+            <input id="code-input-field" type="text" placeholder="Ex : Re42p15a8o3-10-3"
+                style="font-family:monospace; letter-spacing:1px; text-transform:uppercase;"
+                onkeydown="if(event.key==='Enter') applyCodeFromInput()">
+            <button class="btn-primary" onclick="applyCodeFromInput()" style="margin-top:14px;">APPLIQUER</button>
+            <p onclick="closeCodeInputModal()" class="btn-cancel">Annuler</p>
+        </div>
+    </div>
+
+    <!-- Popup prévisualisation 3D armure -->
+    <div id="armor3d-hover">
+        <canvas id="armor3d-canvas" width="160" height="240"></canvas>
+    </div>
+
+    <div id="toast-container"></div>
+    <script>
+        window.onload = () => {
+            const savedColor = localStorage.getItem('user_accent_color') || '#6748FE';
+            // If the element exists (it should be on presentation.html but maybe not here)
+            const colorInput = document.getElementById('fav-color');
+            if (colorInput) colorInput.value = savedColor;
+            updateAccent(savedColor);
+        };
+    </script>
+    <script src="{{ url_for('static', filename='js/packcode.js') }}"></script>
+    <script>const EPEE_COLORS = {{ epee_colors | tojson | safe }};</script>
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+
+</html>
